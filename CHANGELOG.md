@@ -1,0 +1,45 @@
+# Endriam Changelog
+
+## [2.3.2+18] — 2026-12-18 (Refined App Icon — Minimal Flat Pro Adaptive & Legacy Set)
+### Improved
+- **Fine-Tuned Folded-Paper "E" Launcher Icon:** Refined the existing Folded-Paper E monogram into a crisp Material-You vector (`Minimal Flat Pro`) with clean 45° mitered folds, removed jagged inner spine notches, smooth radial deep-teal backdrop (`#103337` → `#07191B`), optical horizontal centering, and reduced 44dp height inside Android's 66dp circular safe zone for generous breathing room.
+- **Full Android Adaptive, Monochrome & Legacy Densities:** Updated `assets/icons/endriam_logo.svg`, `ic_launcher_foreground.xml`, `ic_launcher_background.xml`, added Android 13+ `ic_launcher_monochrome.xml`, and generated crisp `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}` `ic_launcher.png` & `ic_launcher_round.png` assets.
+
+## [2.3.1+17] — 2026-12-18 (Cognitive Drills Visual Redesign & Alignment Polish)
+### Improved
+- **Unified Endriam Drill UI (`lib/features/train/drills/drill_ui_kit.dart`):** Redesigned all 4 cognitive drill screens (`Schulte 5×5`, `Go / No-Go`, `Visual 3×3 N-Back`, `Adaptive Digit-Span`) with matching color-coded Lucide headers, rounded back buttons, 3-metric HUD telemetry cards with progress bars, segmented mode switchers, centered interactive arenas, and full-width bottom action buttons.
+- **Zero Missing Material Glyphs:** Replaced remaining `Icons.play_arrow_rounded` / `Icons.refresh_rounded` (which rendered as missing squares `□` on release builds) with crisp Lucide `EndriamIcon` glyphs.
+- **Built-In Digit-Span Numeric Keypad:** Replaced the raw text field with an on-screen 3×4 tactile numeric keypad (`0–9`, `CLR`, `⌫`) + digit slot boxes so the Android system keyboard never blocks the UI.
+- **Zero-`shrinkWrap` Drill Grids:** Converted Schulte 5×5 and N-Back 3×3 from `GridView.builder` to lightweight `Column`/`Row` layouts for 60fps smoothness.
+
+## [2.3.0+16] — 2026-12-18 (Google Drive One-Tap Cloud Backup & Release Internet Permission)
+### Added
+- **Google Drive `appDataFolder` Cloud Sync (`lib/core/services/google_drive_sync_service.dart`):** Native Android **Sign in with Google** (`google_sign_in` 6.3.0) + zero-bloat `dart:io` `HttpClient` Google Drive v3 REST API (`Backup to Drive` / `Restore` in hidden private `appDataFolder`).
+- **Dual-Provider Cloud Sync Modal (`Settings → Cloud Sync`):** Clean segmented switcher between **Google Drive** (default) and **GitHub Gist**.
+- **Setup Documentation:** Added `docs/GOOGLE_DRIVE_SYNC_SETUP.md` with exact package name (`com.endriam.app`) and release keystore SHA-1 fingerprint.
+
+### Fixed
+- **Release APK `INTERNET` Permission:** Explicitly declared `<uses-permission android:name="android.permission.INTERNET" />` in `AndroidManifest.xml` so both Google Drive Sync and GitHub Secret Gist Sync work reliably in signed release APKs.
+
+## [2.2.1+15] — 2026-12-18 (60fps Smoothness & 32-bit GPU Optimization Patch)
+### Performance
+- **Disabled Impeller OpenGLES Fallback (`EnableImpeller=false`):** Switched 32-bit `armeabi-v7a` rendering from Impeller OpenGL ES to hardware-accelerated Skia for dramatically lighter, smoother scrolling and gesture latency.
+- **Selective `MaterialApp` Rebuilds (`lib/main.dart`):** Scoped `settingsProvider.select((s) => (s.themePreset, s.englishFontScale))` and skipped `DynamicColorBuilder` unless Material You is active — eliminating full-app theme rebuilds on routine taps/toggles.
+- **Active-Tab-Only Shell (`lib/features/shell/app_shell.dart`):** Replaced `IndexedStack` (which kept all 4 screens rebuilding in the background) with active-tab rendering + `PageStorageKey` scroll preservation (~75% less UI thread work per tap).
+- **GPU Texture Caching (`RepaintBoundary`):** Wrapped `FoldedPaperELogo`, `TierEmblem`, `MintedCoinIcon`, `_MiniRadarPainter`, and the 4-Week Heatmap in `RepaintBoundary` so vector emblems/charts don't repaint on scroll.
+- **Zero-`shrinkWrap` 4-Week Heatmap & `ClampingScrollPhysics`:** Replaced `GridView.builder(shrinkWrap: true)` in `PatternsScreen` with a lightweight 4×7 `Column`/`Row` layout and added `ClampingScrollPhysics` + `cacheExtent: 600` across all 5 screens.
+
+## [2.2.0+14] — 2026-12-18 (Full HTML v1.4.4 Parity & Zero-Hallucination Audit Release)
+### Fixed
+- **Train Mindset Sparks (204 Cards):** Fixed JSON category mapping (`tradition` -> `category`) so all **102 Social Courage** and **102 Out of the Box** bilingual cards render immediately on top of the Train tab with category switching, `<`/`>` navigation, and `EN | සිං` toggle.
+- **Exact Lucide SVG Iconography:** Replaced generic Material `Icons.*` with a zero-dependency `CustomPainter` Lucide 1.9px–2.2px icon set (`lib/core/widgets/endriam_icons.dart`) plus the custom **Minted Golden Coin SVG** across Bottom Nav, Top Bar, Train 2×2 tiles, Plan actions, and Today KPI cards.
+- **32-bit `armeabi-v7a` ABI Hygiene:** Stripped stray `arm64-v8a` / `x86_64` `libdatastore_shared_counter.so` files before `zipalign` & `apksigner` so 64-bit devices launch the 32-bit APK cleanly without native-library crashes.
+- **Habit Sub-Steps Red-Task Parity:** Completing all sub-steps of an overdue habit now awards Red-Task (+50% XP), unlocks `red_slayer`, and triggers the 100% Day Bonus (+25 XP).
+
+### Added
+- **Offline Typography & Independent Font Scaling:** Bundled `PlusJakartaSans` (EN, `85%–140%`, default `100%`) and **`AbhayaLibre` ONLY** (Sinhala, 4 weights, `95%–160%`, default `120%`, zero UN-Abhaya) with independent Settings sliders, live bilingual preview, and `Reset Defaults`.
+- **4 Badge Visual Styles + Live Preview:** Metallic Foil, 3D Enamel, Crisp Duotone, and Engraved Coin across `TierEmblem`, `MasteryBadgeWidget`, and Settings Live Preview.
+- **Inline 4-Chapter Bilingual Practice Guide:** Accessible directly from Settings (`EN • සිංහල`).
+- **GitHub Secret Gist Cloud Sync:** Zero-dependency `dart:io` `HttpClient` sync (`testConnection`, `backupSnapshot`, `restoreSnapshot`).
+- **Automated Parity & Visual Audit Suites:** `test/parity_input_audit_test.dart` (19 passing tests) and `test/golden_audit_test.dart` (6 rendered screens).
+- **Project Documentation:** `docs/ENDRIAM_PARITY_TODO.md`, `CHANGELOG.md`, and `README.md`.

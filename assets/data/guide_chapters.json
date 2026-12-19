@@ -1,0 +1,30 @@
+[
+  {
+    "id": "never_miss_twice",
+    "title_en": "Never Miss Twice (Shield Grace)",
+    "title_si": "දෙවරක් එක දිගට මඟහරින්න එපා (Shield Grace)",
+    "summary_en": "Behavioral research shows a single missed day has near-zero impact on long-term habit formation—as long as you return immediately on the next day. Endriam's Shield Grace protects your streak for 1 missed day so guilt never triggers a full collapse.",
+    "summary_si": "චර්යා විද්‍යා පර්යේෂණ අනුව එක් දිනක් මඟහැරීම දිගුකාලීන පුරුද්දකට ලොකු බලපෑමක් නොකරයි—නමුත් ඊළඟ දවසේම නැවත පටන් ගැනීම ඉතා වැදගත්ය. Endriam හි Shield Grace එකෙන් එක් දිනකට streak එක ආරක්ෂා කර දෙන්නේ ඒ නිසයි."
+  },
+  {
+    "id": "if_then_moves",
+    "title_en": "If-Then Counter-Moves",
+    "title_si": "If-Then පෙර-සූදානම් උපක්‍රම",
+    "summary_en": "Implementation Intentions ('If trigger X happens, then I will immediately do Y') double follow-through rates by shifting action from tired willpower to pre-decided automatic cues.",
+    "summary_si": "'මෙවැනි අවදානම් අවස්ථාවක් ආවොත්, මම වහාම මෙය කරනවා' ලෙස කලින්ම තීරණය කර තැබීමෙන්, ඒ මොහොතේ දුර්වල වන මානසික ශක්තිය මත රඳා නොසිට පහසුවෙන්ම නිවැරදි පියවර ගත හැකිය."
+  },
+  {
+    "id": "risk_radar",
+    "title_en": "24-Hour Risk Radar & Pre-Risk Shield",
+    "title_si": "පැය 24 අවදානම් රේඩාර් සහ පෙර-ආරක්ෂාව",
+    "summary_en": "Slips rarely happen randomly—they cluster around specific hours of fatigue or isolation. Logging slips honestly earns Awareness XP and maps your peak risk hours so Endriam can alert you 30 minutes beforehand.",
+    "summary_si": "අත්වැරදීම් අහඹු ලෙස සිදු නොවේ; බොහෝ විට වෙහෙස හෝ තනිකම දැනෙන නිශ්චිත පැය වලදී ඒවා නැවත නැවත සිදුවේ. අවංකව slip සටහන් කිරීමෙන් ඔබේ අවදානම් පැය හඳුනාගෙන මිනිත්තු 30කට පෙර අනතුරු ඇඟවීමට හැකිය."
+  },
+  {
+    "id": "cognitive_drills",
+    "title_en": "The 4 Pure Cognitive Drills",
+    "title_si": "මොළය පුහුණු කරන ප්‍රධාන ව්‍යායාම 4",
+    "summary_en": "Schulte Table (5x5 + Gorbov) trains peripheral visual scanning; Go/No-Go strengthens prefrontal impulse braking; Visual 3x3 N-Back exercises spatial working memory; Adaptive Digit-Span builds sustained concentration.",
+    "summary_si": "Schulte Table දෘශ්‍ය වේගයත්, Go/No-Go ආවේග පාලනයත්, Visual 3x3 N-Back ක්‍රියාකාරී මතකයත්, Adaptive Digit-Span ගැඹුරු අවධානයත් විද්‍යාත්මකව පුහුණු කරයි."
+  }
+]

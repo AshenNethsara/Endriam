@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="22%" r="76%">
+      <stop offset="0%" stop-color="#103337"/>
+      <stop offset="100%" stop-color="#07191B"/>
+    </radialGradient>
+  </defs>
+  <rect width="108" height="108" rx="26" fill="url(#bg)"/>
+  <!-- Minimal Flat Pro E Monogram (optically centered, generous safe-zone padding) -->
+  <path d="M38,32 L48.5,42.5 L48.5,65.5 L38,76 Z" fill="#0D9488"/>
+  <path d="M38,32 L72,32 L66.8,41.6 L47.6,41.6 Z" fill="#CCFBF1"/>
+  <path d="M48.5,49.2 L66,49.2 L61.6,58.8 L48.5,58.8 Z" fill="#5EEAD4"/>
+  <path d="M47.6,66.4 L66.8,66.4 L72,76 L38,76 Z" fill="#2DD4BF"/>
+  <path d="M48.5,49.2 L43.7,54 L48.5,58.8 Z" fill="#14B8A6"/>
+</svg>
