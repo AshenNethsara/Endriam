@@ -455,40 +455,63 @@ class _DotCalendarCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.dotCalendarTitle,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
-                    ),
-                    Text(
-                      l10n.dotCalendarSubtitle,
-                      style: TextStyle(fontSize: 11.5, color: ec.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                key: const Key('btn_cal_prev_month'),
-                onPressed: onPrevMonth,
-                icon: EndriamIcon(LucideGlyph.chevronLeft, size: 18, color: ec.textPrimary),
-              ),
-              Text(
-                monthLabel,
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ec.textPrimary),
-              ),
-              IconButton(
-                key: const Key('btn_cal_next_month'),
-                onPressed: onNextMonth,
-                icon: EndriamIcon(LucideGlyph.chevronRight, size: 18, color: ec.textPrimary),
-              ),
-            ],
+          Text(
+            l10n.dotCalendarTitle,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
+          Text(
+            l10n.dotCalendarSubtitle,
+            style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(
+              color: ec.surfaceSoft,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ec.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  key: const Key('btn_cal_prev_month'),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  onPressed: onPrevMonth,
+                  icon: EndriamIcon(LucideGlyph.chevronLeft, size: 18, color: ec.textPrimary),
+                ),
+                Text(
+                  monthLabel,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                ),
+                IconButton(
+                  key: const Key('btn_cal_next_month'),
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  onPressed: onNextMonth,
+                  icon: EndriamIcon(LucideGlyph.chevronRight, size: 18, color: ec.textPrimary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                .map(
+                  (d) => Expanded(
+                    child: Center(
+                      child: Text(
+                        d,
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ec.textMuted),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 6),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -544,12 +567,12 @@ class _DotCalendarCard extends StatelessWidget {
             },
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
             children: [
               _LegendDot(color: ec.accent, label: l10n.dotCalendarLegendClean),
-              const SizedBox(width: 14),
               _LegendDot(color: const Color(0xFFF59E0B), label: l10n.dotCalendarLegendLapse),
-              const SizedBox(width: 14),
               _LegendDot(color: ec.textMuted, label: l10n.dotCalendarLegendReset),
             ],
           ),

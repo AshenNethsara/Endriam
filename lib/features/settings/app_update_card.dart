@@ -320,8 +320,15 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
               Expanded(
                 child: OutlinedButton(
                   key: const Key('btn_check_updates'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  ),
                   onPressed: (_checking || _downloading) ? null : _check,
-                  child: Text(_checking ? 'Checking...' : 'Check for Updates'),
+                  child: Text(
+                    _checking ? 'Checking...' : 'Check Updates',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               if (showUpdateAction) ...[
@@ -329,6 +336,9 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
                 Expanded(
                   child: FilledButton(
                     key: const Key('btn_download_install_update'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    ),
                     onPressed: _downloading
                         ? null
                         : () {
@@ -340,7 +350,11 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
                               _downloadAndInstall();
                             }
                           },
-                    child: Text(primaryActionLabel()),
+                    child: Text(
+                      primaryActionLabel(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],

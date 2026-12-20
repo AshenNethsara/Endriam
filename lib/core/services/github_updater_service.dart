@@ -102,15 +102,15 @@ class GitHubUpdaterService {
       final res = await _channel.invokeMapMethod<String, dynamic>('getAppVersionAndAbi');
       if (res != null) {
         return DeviceAppInfo(
-          versionName: (res['versionName'] as String?) ?? '3.2.2',
-          versionCode: (res['versionCode'] as num?)?.toInt() ?? 34,
+          versionName: (res['versionName'] as String?) ?? '3.3.0',
+          versionCode: (res['versionCode'] as num?)?.toInt() ?? 35,
           primaryAbi: (res['primaryAbi'] as String?) ?? 'armeabi-v7a',
         );
       }
     } catch (_) {}
     return const DeviceAppInfo(
-      versionName: '3.2.2',
-      versionCode: 34,
+      versionName: '3.3.0',
+      versionCode: 35,
       primaryAbi: 'armeabi-v7a',
     );
   }

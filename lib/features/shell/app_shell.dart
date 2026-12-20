@@ -138,31 +138,34 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           actions: [
             if (recoveryEnabled)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  key: const Key('btn_top_sos'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => showSosBreathingSheet(context, ref),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: ec.accentSoft,
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InkWell(
+                    key: const Key('btn_top_sos'),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: ec.accent),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    l10n.sosButtonLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: ec.accent,
+                    onTap: () => showSosBreathingSheet(context, ref),
+                    child: Container(
+                      height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: ec.accentSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: ec.accent),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        l10n.sosButtonLabel,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: ec.accent,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: InkWell(

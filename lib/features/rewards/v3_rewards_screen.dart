@@ -53,16 +53,20 @@ class V3RewardsScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            _stageLabel(l10n, avatar.stage),
-                            key: const Key('avatar_stage_label'),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: ec.textPrimary,
+                          Expanded(
+                            child: Text(
+                              _stageLabel(l10n, avatar.stage),
+                              key: const Key('avatar_stage_label'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: ec.textPrimary,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Container(
                             key: const Key('rewards_coin_balance'),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -177,9 +181,13 @@ class V3RewardsScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       key: Key('delete_reward_${item.id}'),
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      padding: EdgeInsets.zero,
                       icon: EndriamIcon(LucideGlyph.trash, size: 16, color: ec.textMuted),
                       onPressed: () => controller.deleteShopItem(item.id),
                     ),
+                    const SizedBox(width: 4),
                     FilledButton(
                       key: Key('buy_reward_${item.id}'),
                       style: FilledButton.styleFrom(
@@ -218,31 +226,37 @@ class V3RewardsScreen extends ConsumerWidget {
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ec.textPrimary),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final tier in CoinRulesEngine.milestones)
-                _MilestoneTile(
-                  tier: tier,
-                  label: _milestoneLabel(l10n, tier.id),
-                  claimed: awarded.contains(tier.id),
-                  unlocked: longestElapsed >= tier.threshold,
-                  onClaim: () async {
-                    final coins = await controller.claimMilestone(tier);
-                    if (coins > 0 && context.mounted) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.coinsEarned(coins)),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                    }
-                  },
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = ((constraints.maxWidth - 10) / 2).clamp(136.0, 260.0);
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final tier in CoinRulesEngine.milestones)
+                    _MilestoneTile(
+                      width: tileWidth,
+                      tier: tier,
+                      label: _milestoneLabel(l10n, tier.id),
+                      claimed: awarded.contains(tier.id),
+                      unlocked: longestElapsed >= tier.threshold,
+                      onClaim: () async {
+                        final coins = await controller.claimMilestone(tier);
+                        if (coins > 0 && context.mounted) {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.coinsEarned(coins)),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                        }
+                      },
+                    ),
+                ],
+              );
+            },
           ),
 
           const SizedBox(height: 20),
@@ -415,6 +429,7 @@ class V3RewardsScreen extends ConsumerWidget {
 }
 
 class _MilestoneTile extends StatelessWidget {
+  final double width;
   final MilestoneTier tier;
   final String label;
   final bool claimed;
@@ -422,6 +437,7 @@ class _MilestoneTile extends StatelessWidget {
   final VoidCallback onClaim;
 
   const _MilestoneTile({
+    required this.width,
     required this.tier,
     required this.label,
     required this.claimed,
@@ -449,7 +465,7 @@ class _MilestoneTile extends StatelessWidget {
     final activeColor = (claimed || canClaim) ? tierColor : tierColor.withValues(alpha: 0.55);
 
     return Container(
-      width: 156,
+      width: width,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: canClaim ? ec.accentSoft : ec.surface,
@@ -553,9 +569,14 @@ class _RuleStepperRow extends StatelessWidget {
           onPressed: value > min ? () => onChanged(value - 1) : null,
           icon: const Icon(Icons.remove_circle_outline, size: 20),
         ),
-        Text(
-          '$value',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ec.accent),
+        SizedBox(
+          width: 30,
+          child: Center(
+            child: Text(
+              '$value',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ec.accent),
+            ),
+          ),
         ),
         IconButton(
           onPressed: value < max ? () => onChanged(value + 1) : null,

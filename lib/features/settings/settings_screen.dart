@@ -546,16 +546,18 @@ class SettingsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      EndriamIcon(LucideGlyph.bookOpen, size: 16, color: ec.accent),
-                      const SizedBox(width: 7),
-                      Text('Bilingual Practice Guide',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary)),
-                    ],
+                  EndriamIcon(LucideGlyph.bookOpen, size: 16, color: ec.accent),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Bilingual Practice Guide',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: ec.accentSoft, borderRadius: BorderRadius.circular(99)),
@@ -631,10 +633,16 @@ class SettingsScreen extends ConsumerWidget {
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ec.accent)),
               const SizedBox(height: 10),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('English Font Size (Plus Jakarta Sans)',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ec.textPrimary)),
+                  Expanded(
+                    child: Text(
+                      'English Font Size (Plus Jakarta Sans)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ec.textPrimary),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text('${(s.englishFontScale * 100).round()}%',
                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ec.accent)),
                 ],
@@ -648,10 +656,16 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (v) => notifier.update(s.copyWith(englishFontScale: v)),
               ),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Sinhala Font Size (Abhaya Libre)',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ec.textPrimary)),
+                  Expanded(
+                    child: Text(
+                      'Sinhala Font Size (Abhaya Libre)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ec.textPrimary),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text('${(s.sinhalaFontScale * 100).round()}%',
                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: ec.accent)),
                 ],
@@ -958,8 +972,8 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Endriam',
-              applicationVersion: '3.2.2',
-              applicationLegalese: 'GNU General Public License v3.0 (GPL-3.0)',
+              applicationVersion: '3.3.0',
+              applicationLegalese: 'GNU GPL v3.0 · Phosphor Icons & Fluent 3D Illustrations (MIT License)',
             ),
             child: Text(
               'Open-Source & Third-Party Licenses (GPL v3.0)',

@@ -47,14 +47,15 @@ class V3TodayScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
         children: [
           // Top compact overview bar
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _PillChip(
                 key: const Key('today_coins_chip'),
                 label: '${l10n.coinsLabel}: ${taskState.coinBalance}',
                 highlighted: true,
               ),
-              const SizedBox(width: 8),
               _PillChip(
                 key: const Key('today_dailies_chip'),
                 label: l10n.todayDailiesSummary(completedDailies, dailies.length),
@@ -439,14 +440,6 @@ class _HabitCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (showMinus)
-            _ActionSquare(
-              key: Key('habit_minus_${task.id}'),
-              label: '-',
-              color: ec.textMuted,
-              onTap: onNegative,
-            ),
-          if (showMinus) const SizedBox(width: 10),
           Expanded(
             child: InkWell(
               onTap: onEdit,
@@ -470,8 +463,17 @@ class _HabitCard extends StatelessWidget {
               ),
             ),
           ),
+          if (showMinus) ...[
+            const SizedBox(width: 8),
+            _ActionSquare(
+              key: Key('habit_minus_${task.id}'),
+              label: '-',
+              color: ec.textMuted,
+              onTap: onNegative,
+            ),
+          ],
           if (showPlus) ...[
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             _ActionSquare(
               key: Key('habit_plus_${task.id}'),
               label: '+',

@@ -165,37 +165,65 @@ class _V3SupportScreenState extends ConsumerState<V3SupportScreen> {
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ec.accent),
                 ),
               ],
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
+              const SizedBox(height: 12),
+              Text(
+                '1. How did today go?',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ec.textMuted),
+              ),
+              const SizedBox(height: 6),
+              Row(
                 children: [
-                  ChoiceChip(
-                    key: const Key('review_clean_chip'),
-                    label: Text(l10n.eveningReviewClean),
-                    selected: _reviewOutcome == ReviewOutcome.clean,
-                    onSelected: (_) => setState(() => _reviewOutcome = ReviewOutcome.clean),
+                  Expanded(
+                    child: _ReviewOptionButton(
+                      key: const Key('review_clean_chip'),
+                      title: l10n.eveningReviewClean,
+                      subtitle: 'Stayed on track',
+                      selected: _reviewOutcome == ReviewOutcome.clean,
+                      onTap: () => setState(() => _reviewOutcome = ReviewOutcome.clean),
+                    ),
                   ),
-                  ChoiceChip(
-                    key: const Key('review_lapse_chip'),
-                    label: Text(l10n.eveningReviewLapse),
-                    selected: _reviewOutcome == ReviewOutcome.lapse,
-                    onSelected: (_) => setState(() => _reviewOutcome = ReviewOutcome.lapse),
-                  ),
-                  ChoiceChip(
-                    key: const Key('review_easy_chip'),
-                    label: Text(l10n.eveningReviewEasy),
-                    selected: _reviewDifficulty == ReviewDifficulty.easy,
-                    onSelected: (_) => setState(() => _reviewDifficulty = ReviewDifficulty.easy),
-                  ),
-                  ChoiceChip(
-                    key: const Key('review_hard_chip'),
-                    label: Text(l10n.eveningReviewHard),
-                    selected: _reviewDifficulty == ReviewDifficulty.hard,
-                    onSelected: (_) => setState(() => _reviewDifficulty = ReviewDifficulty.hard),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ReviewOptionButton(
+                      key: const Key('review_lapse_chip'),
+                      title: l10n.eveningReviewLapse,
+                      subtitle: 'Slipped, keep progress',
+                      selected: _reviewOutcome == ReviewOutcome.lapse,
+                      onTap: () => setState(() => _reviewOutcome = ReviewOutcome.lapse),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
+              Text(
+                '2. How hard was today?',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ec.textMuted),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ReviewOptionButton(
+                      key: const Key('review_easy_chip'),
+                      title: l10n.eveningReviewEasy,
+                      subtitle: 'Managed smoothly',
+                      selected: _reviewDifficulty == ReviewDifficulty.easy,
+                      onTap: () => setState(() => _reviewDifficulty = ReviewDifficulty.easy),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ReviewOptionButton(
+                      key: const Key('review_hard_chip'),
+                      title: l10n.eveningReviewHard,
+                      subtitle: 'Fought strong urges',
+                      selected: _reviewDifficulty == ReviewDifficulty.hard,
+                      onTap: () => setState(() => _reviewDifficulty = ReviewDifficulty.hard),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               TextField(
                 key: const Key('field_evening_note'),
                 controller: _reviewNoteCtrl,
@@ -238,13 +266,22 @@ class _V3SupportScreenState extends ConsumerState<V3SupportScreen> {
             children: [
               Row(
                 children: [
-                  Text(
-                    l10n.reasonsTitle,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                  Expanded(
+                    child: Text(
+                      l10n.reasonsTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   TextButton.icon(
                     key: const Key('btn_add_reason'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () => _showReasonEditor(context, ref),
                     icon: EndriamIcon(LucideGlyph.plus, size: 15, color: ec.accent),
                     label: Text(l10n.reasonsAddButton, style: TextStyle(color: ec.accent)),
@@ -282,17 +319,26 @@ class _V3SupportScreenState extends ConsumerState<V3SupportScreen> {
                         ),
                         IconButton(
                           key: Key('reason_up_${rec.reasons[i].id}'),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.arrow_upward, size: 16),
                           onPressed: i > 0 ? () => controller.moveReason(i, i - 1) : null,
                         ),
                         IconButton(
                           key: Key('reason_down_${rec.reasons[i].id}'),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.arrow_downward, size: 16),
                           onPressed:
                               i < rec.reasons.length - 1 ? () => controller.moveReason(i, i + 1) : null,
                         ),
                         IconButton(
                           key: Key('reason_del_${rec.reasons[i].id}'),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
                           icon: EndriamIcon(LucideGlyph.trash, size: 15, color: ec.textMuted),
                           onPressed: () => controller.deleteReason(rec.reasons[i].id),
                         ),
@@ -652,12 +698,17 @@ class _SubTabButton extends StatelessWidget {
           border: Border.all(color: active ? ec.accent : ec.border),
         ),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: active ? ec.accent : ec.textMuted,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: active ? ec.accent : ec.textMuted,
+            ),
           ),
         ),
       ),
@@ -681,6 +732,70 @@ class _CardBox extends StatelessWidget {
         border: Border.all(color: ec.border),
       ),
       child: child,
+    );
+  }
+}
+
+class _ReviewOptionButton extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ReviewOptionButton({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ec = context.ec;
+    return Material(
+      color: selected ? ec.accentSoft : ec.surfaceSoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? ec.accent : ec.border, width: selected ? 1.4 : 1.0),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: selected ? ec.accent : ec.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    EndriamIcon(LucideGlyph.check, size: 14, color: ec.accent),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: ec.textMuted),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
