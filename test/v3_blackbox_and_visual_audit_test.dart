@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:endriam/core/theme/endriam_theme.dart';
 import 'package:endriam/core/widgets/companion_avatar.dart';
+import 'package:endriam/data/models/models.dart';
 import 'package:endriam/domain/entities/v3_entities.dart';
 import 'package:endriam/features/shell/app_shell.dart';
 import 'package:endriam/features/support/v3_support_screen.dart';
@@ -66,20 +67,26 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Black-Box End-to-End Functional & Narrow-Screen Visual Audit', () {
-    testWidgets('All 5 CompanionAvatar stages map to valid bundled 3D PNG assets and render cleanly',
+    testWidgets('All 15 CompanionAvatar assets (3 styles x 5 stages) load and render cleanly',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: EndriamTheme.build(AppThemePreset.obsidian),
           home: Scaffold(
-            body: Row(
+            body: Column(
               children: [
-                for (final stage in AvatarStage.values)
-                  CompanionAvatar(
-                    stage: stage,
-                    size: 72,
-                    accentColor: const Color(0xFF72B896),
-                    surfaceColor: const Color(0xFF151A22),
+                for (final style in CompanionTreeStyle.values)
+                  Row(
+                    children: [
+                      for (final stage in AvatarStage.values)
+                        CompanionAvatar(
+                          stage: stage,
+                          style: style,
+                          size: 64,
+                          accentColor: const Color(0xFF72B896),
+                          surfaceColor: const Color(0xFF151A22),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -87,7 +94,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('companion_avatar_image')), findsNWidgets(5));
+      expect(find.byKey(const Key('companion_avatar_image')), findsNWidgets(15));
       expect(tester.takeException(), isNull);
     });
 

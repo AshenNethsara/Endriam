@@ -56,6 +56,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         homeLayout: safeEnum(HomeLayoutMode.values, p.getInt('homeLayout'), HomeLayoutMode.bento),
         rankVibe: safeEnum(RankVibe.values, p.getInt('rankVibe'), RankVibe.zen),
         badgeStyle: safeEnum(BadgeVisualStyle.values, p.getInt('badgeStyle'), BadgeVisualStyle.engraved),
+        companionTreeStyle: safeEnum(CompanionTreeStyle.values, p.getInt('companionTreeStyle'), CompanionTreeStyle.flatModern),
         rewardMode: safeEnum(RewardMode.values, p.getInt('rewardMode'), RewardMode.milestone),
         shopMode: safeEnum(ShopMode.values, p.getInt('shopMode'), ShopMode.realLife),
         missedRule: safeEnum(MissedDayRule.values, p.getInt('missedRule'), MissedDayRule.grace),
@@ -90,6 +91,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       await p.setInt('homeLayout', next.homeLayout.index);
       await p.setInt('rankVibe', next.rankVibe.index);
       await p.setInt('badgeStyle', next.badgeStyle.index);
+      await p.setInt('companionTreeStyle', next.companionTreeStyle.index);
       await p.setInt('rewardMode', next.rewardMode.index);
       await p.setInt('shopMode', next.shopMode.index);
       await p.setInt('missedRule', next.missedRule.index);

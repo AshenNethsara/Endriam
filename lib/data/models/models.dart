@@ -8,6 +8,7 @@ enum HeatmapStyle { grid, dotMatrix, intensityBars, thermalWarm }
 enum QuotePersistMode { dailyReset, alwaysFresh, pinLastViewed }
 enum DrillType { schulte, goNoGo, nBack, digitSpan }
 enum BadgeVisualStyle { foil, enamel, flat, engraved }
+enum CompanionTreeStyle { flatModern, lineArt, lowPoly }
 
 class SubStepItem {
   final String text;
@@ -545,6 +546,7 @@ class AppSettings {
   final HomeLayoutMode homeLayout;
   final RankVibe rankVibe;
   final BadgeVisualStyle badgeStyle;
+  final CompanionTreeStyle companionTreeStyle;
   final RewardMode rewardMode;
   final ShopMode shopMode;
   final MissedDayRule missedRule;
@@ -572,6 +574,7 @@ class AppSettings {
     this.homeLayout = HomeLayoutMode.bento,
     this.rankVibe = RankVibe.zen,
     this.badgeStyle = BadgeVisualStyle.engraved,
+    this.companionTreeStyle = CompanionTreeStyle.flatModern,
     this.rewardMode = RewardMode.milestone,
     this.shopMode = ShopMode.realLife,
     this.missedRule = MissedDayRule.grace,
@@ -605,6 +608,7 @@ class AppSettings {
     HomeLayoutMode? homeLayout,
     RankVibe? rankVibe,
     BadgeVisualStyle? badgeStyle,
+    CompanionTreeStyle? companionTreeStyle,
     RewardMode? rewardMode,
     ShopMode? shopMode,
     MissedDayRule? missedRule,
@@ -632,6 +636,7 @@ class AppSettings {
       homeLayout: homeLayout ?? this.homeLayout,
       rankVibe: rankVibe ?? this.rankVibe,
       badgeStyle: badgeStyle ?? this.badgeStyle,
+      companionTreeStyle: companionTreeStyle ?? this.companionTreeStyle,
       rewardMode: rewardMode ?? this.rewardMode,
       shopMode: shopMode ?? this.shopMode,
       missedRule: missedRule ?? this.missedRule,

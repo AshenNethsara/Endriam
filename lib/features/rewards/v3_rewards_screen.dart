@@ -7,6 +7,8 @@ import '../../core/widgets/endriam_icons.dart';
 import '../../domain/calculators/coin_rules_engine.dart';
 import '../../domain/entities/v3_entities.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../data/models/models.dart';
+import '../../state/app_providers.dart';
 import '../../state/v3_task_controller.dart';
 
 class V3RewardsScreen extends ConsumerWidget {
@@ -18,6 +20,8 @@ class V3RewardsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final taskState = ref.watch(v3TaskControllerProvider);
     final controller = ref.read(v3TaskControllerProvider.notifier);
+    final settings = ref.watch(settingsProvider);
+    final settingsCtrl = ref.read(settingsProvider.notifier);
     final avatar = taskState.avatarProgress;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final longestElapsed = taskState.longestQuitElapsed(nowMs);
@@ -38,81 +42,133 @@ class V3RewardsScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: ec.border),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CompanionAvatar(
-                  stage: avatar.stage,
-                  size: 88,
-                  accentColor: ec.accent,
-                  surfaceColor: ec.surfaceSoft,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  children: [
+                    GestureDetector(
+                      key: const Key('companion_avatar_tap'),
+                      onTap: () => _showTreeStyleSheet(
+                        context,
+                        stage: avatar.stage,
+                        current: settings.companionTreeStyle,
+                        onSelect: (style) => settingsCtrl.update(
+                          settings.copyWith(companionTreeStyle: style),
+                        ),
+                      ),
+                      child: CompanionAvatar(
+                        stage: avatar.stage,
+                        style: settings.companionTreeStyle,
+                        size: 88,
+                        accentColor: ec.accent,
+                        surfaceColor: ec.surfaceSoft,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              _stageLabel(l10n, avatar.stage),
-                              key: const Key('avatar_stage_label'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: ec.textPrimary,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _stageLabel(l10n, avatar.stage),
+                                  key: const Key('avatar_stage_label'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: ec.textPrimary,
+                                  ),
+                                ),
                               ),
+                              const SizedBox(width: 8),
+                              Container(
+                                key: const Key('rewards_coin_balance'),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: ec.accentSoft,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: ec.accent),
+                                ),
+                                child: Text(
+                                  '${taskState.coinBalance} ${l10n.coinsLabel}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: ec.accent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.avatarNeverRegresses,
+                            style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: avatar.progressToNext,
+                              minHeight: 7,
+                              backgroundColor: ec.surfaceSoft,
+                              valueColor: AlwaysStoppedAnimation<Color>(ec.accent),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Container(
-                            key: const Key('rewards_coin_balance'),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: ec.accentSoft,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: ec.accent),
-                            ),
-                            child: Text(
-                              '${taskState.coinBalance} ${l10n.coinsLabel}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: ec.accent,
-                              ),
-                            ),
+                          const SizedBox(height: 6),
+                          Text(
+                            avatar.nextStageThreshold == null
+                                ? l10n.avatarMaxStageReached(avatar.lifetimePoints)
+                                : l10n.avatarPointsProgress(
+                                    avatar.lifetimePoints,
+                                    avatar.nextStageThreshold!,
+                                  ),
+                            style: TextStyle(fontSize: 11.5, color: ec.textMuted),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.avatarNeverRegresses,
-                        style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Divider(height: 1, color: ec.border),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      'Tree style',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: ec.textMuted,
                       ),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: avatar.progressToNext,
-                          minHeight: 7,
-                          backgroundColor: ec.surfaceSoft,
-                          valueColor: AlwaysStoppedAnimation<Color>(ec.accent),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        avatar.nextStageThreshold == null
-                            ? l10n.avatarMaxStageReached(avatar.lifetimePoints)
-                            : l10n.avatarPointsProgress(
-                                avatar.lifetimePoints,
-                                avatar.nextStageThreshold!,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          for (final style in CompanionTreeStyle.values) ...[
+                            if (style != CompanionTreeStyle.values.first) const SizedBox(width: 6),
+                            Expanded(
+                              child: _TreeStylePill(
+                                key: Key('tree_style_${style.name}'),
+                                label: CompanionAvatar.labelForStyle(style),
+                                selected: settings.companionTreeStyle == style,
+                                onTap: () => settingsCtrl.update(
+                                  settings.copyWith(companionTreeStyle: style),
+                                ),
                               ),
-                        style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -603,6 +659,144 @@ class _QuietCard extends StatelessWidget {
         border: Border.all(color: ec.border),
       ),
       child: child,
+    );
+  }
+}
+
+
+void _showTreeStyleSheet(
+  BuildContext context, {
+  required AvatarStage stage,
+  required CompanionTreeStyle current,
+  required ValueChanged<CompanionTreeStyle> onSelect,
+}) {
+  final ec = context.ec;
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: ec.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Choose Companion Tree Style',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: ec.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Switch anytime without affecting your growth progress.',
+              style: TextStyle(fontSize: 12, color: ec.textMuted),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                for (final style in CompanionTreeStyle.values) ...[
+                  if (style != CompanionTreeStyle.values.first) const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        onSelect(style);
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: style == current ? ec.accentSoft : ec.surfaceSoft,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: style == current ? ec.accent : ec.border,
+                            width: style == current ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            CompanionAvatar(
+                              stage: stage,
+                              style: style,
+                              size: 68,
+                              accentColor: ec.accent,
+                              surfaceColor: ec.surface,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              CompanionAvatar.labelForStyle(style),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: style == current ? ec.accent : ec.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _TreeStylePill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TreeStylePill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ec = context.ec;
+    return Material(
+      color: selected ? ec.accentSoft : ec.surfaceSoft,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? ec.accent : ec.border,
+              width: selected ? 1.3 : 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? ec.accent : ec.textMuted,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
