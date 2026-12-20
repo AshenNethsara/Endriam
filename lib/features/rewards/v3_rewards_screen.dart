@@ -1,3 +1,4 @@
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/endriam_theme.dart';
@@ -428,11 +429,24 @@ class _MilestoneTile extends StatelessWidget {
     required this.onClaim,
   });
 
+  static (PhosphorDuotoneIconData, Color) _badgeVisual(String id) => switch (id) {
+        '24h' => (PhosphorIconsDuotone.sunHorizon, const Color(0xFFF59E0B)),
+        '3d' => (PhosphorIconsDuotone.fire, const Color(0xFFF97316)),
+        '1w' => (PhosphorIconsDuotone.shieldCheck, const Color(0xFF10B981)),
+        '2w' => (PhosphorIconsDuotone.compass, const Color(0xFF06B6D4)),
+        '1m' => (PhosphorIconsDuotone.medal, const Color(0xFF6366F1)),
+        '90d' => (PhosphorIconsDuotone.trophy, const Color(0xFFEAB308)),
+        '1y' => (PhosphorIconsDuotone.crown, const Color(0xFFF59E0B)),
+        _ => (PhosphorIconsDuotone.star, const Color(0xFF10B981)),
+      };
+
   @override
   Widget build(BuildContext context) {
     final ec = context.ec;
     final l10n = AppLocalizations.of(context);
     final canClaim = unlocked && !claimed;
+    final (badgeIcon, tierColor) = _badgeVisual(tier.id);
+    final activeColor = (claimed || canClaim) ? tierColor : tierColor.withValues(alpha: 0.55);
 
     return Container(
       width: 156,
@@ -440,16 +454,43 @@ class _MilestoneTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: canClaim ? ec.accentSoft : ec.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: (claimed || canClaim) ? ec.accent : ec.border),
+        border: Border.all(color: (claimed || canClaim) ? tierColor.withValues(alpha: 0.7) : ec.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: tierColor.withValues(alpha: (claimed || canClaim) ? 0.18 : 0.09),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: tierColor.withValues(alpha: (claimed || canClaim) ? 0.45 : 0.2),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: PhosphorIcon(
+                  badgeIcon,
+                  size: 20,
+                  color: activeColor,
+                  duotoneSecondaryOpacity: 0.28,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           if (canClaim)
             SizedBox(
               width: double.infinity,

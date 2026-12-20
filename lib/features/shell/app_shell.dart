@@ -96,39 +96,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: Scaffold(
         key: _scaffoldKey,
         backgroundColor: ec.bg,
-        endDrawer: Drawer(
-          key: const Key('settings_drawer'),
-          backgroundColor: ec.bg,
-          width: MediaQuery.sizeOf(context).width * 0.9,
-          child: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-                  child: Row(
-                    children: [
-                      Text(
-                        l10n.navSettings,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: ec.textPrimary,
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: EndriamIcon(LucideGlyph.xClose, size: 18, color: ec.textPrimary),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1, color: ec.border),
-                const Expanded(child: SettingsScreen()),
-              ],
-            ),
-          ),
-        ),
+
         appBar: AppBar(
           backgroundColor: ec.bg,
           surfaceTintColor: Colors.transparent,
@@ -200,7 +168,34 @@ class _AppShellState extends ConsumerState<AppShell> {
               child: InkWell(
                 key: const Key('btn_top_settings'),
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (ctx) {
+                      final sec = ctx.ec;
+                      final sl10n = AppLocalizations.of(ctx);
+                      return Scaffold(
+                        key: const Key('settings_drawer'),
+                        backgroundColor: sec.bg,
+                        appBar: AppBar(
+                          backgroundColor: sec.bg,
+                          surfaceTintColor: Colors.transparent,
+                          elevation: 0,
+                          scrolledUnderElevation: 0,
+                          shape: Border(bottom: BorderSide(color: sec.border, width: 1)),
+                          title: Text(
+                            sl10n.navSettings,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: sec.textPrimary,
+                            ),
+                          ),
+                        ),
+                        body: const SettingsScreen(),
+                      );
+                    },
+                  ),
+                ),
                 child: Container(
                   width: 38,
                   height: 38,
