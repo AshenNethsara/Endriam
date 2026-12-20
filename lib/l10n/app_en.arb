@@ -1,0 +1,328 @@
+{
+  "@@locale": "en",
+  "appTitle": "Endriam",
+  "navToday": "Today",
+  "navProgress": "Progress",
+  "navRewards": "Rewards",
+  "navSupport": "Support",
+  "navSettings": "Settings",
+  "subtitleProgress": "Calendar, Stats & Risk Radar",
+  "subtitleRewards": "Coins, Shop & Companion",
+  "subtitleSupport": "SOS, Reasons & 1,591 Quotes",
+  "subtitleSettings": "Themes, Rules & Backups",
+  "sectionHabits": "Habits",
+  "sectionDailies": "Dailies",
+  "sectionTodos": "To-Dos",
+  "sectionQuitTimers": "Quit Timers",
+  "actionAddTask": "Add Task",
+  "actionEditTask": "Edit Task",
+  "actionSave": "Save",
+  "actionCancel": "Cancel",
+  "actionDelete": "Delete",
+  "actionEdit": "Edit",
+  "actionUndo": "Undo",
+  "actionLogEvent": "Log Lapse / Reset",
+  "filterAllTags": "All",
+  "todayDailiesSummary": "{done}/{total} dailies",
+  "@todayDailiesSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todayEmptyTitle": "Your day is clear",
+  "todayEmptyBody": "Add a Habit, Daily, To-Do, or Quit Timer to begin.",
+  "sectionEmptyHint": "Nothing here yet",
+  "fieldTitleLabel": "Title",
+  "fieldTitleHint": "e.g., Read 15 minutes",
+  "fieldNotesLabel": "Notes (optional)",
+  "fieldTagsLabel": "Tags (comma-separated)",
+  "fieldTagsHint": "health, study, evening",
+  "fieldTaskType": "Task Type",
+  "fieldPolarity": "Direction",
+  "polarityPositive": "Positive (+)",
+  "polarityNegative": "Negative (-)",
+  "polarityBoth": "Both (+/-)",
+  "fieldSchedule": "Schedule",
+  "scheduleDaily": "Every day",
+  "scheduleWeekdays": "Selected weekdays",
+  "scheduleEveryNDays": "Every N days",
+  "scheduleIntervalLabel": "Repeat every (days)",
+  "scheduleEveryNDaysSummary": "Every {days} days",
+  "@scheduleEveryNDaysSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldChecklist": "Checklist",
+  "fieldChecklistAddHint": "Add checklist step",
+  "fieldDueDate": "Due date (YYYY-MM-DD, optional)",
+  "fieldReminder": "Discreet daily reminder",
+  "reminderNone": "Off",
+  "reminderDiscreetHint": "Lock-screen notifications stay generic and never reveal task details.",
+  "fieldSavingsRate": "Daily savings rate (optional)",
+  "fieldSavingsUnit": "Custom unit label (e.g., LKR, hours)",
+  "coinsLabel": "Coins",
+  "coinsEarned": "+{count} coins",
+  "@coinsEarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coinsAdjusted": "-{count} coins",
+  "@coinsAdjusted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDays": "{count, plural, =0{0 days} =1{1 day} other{{count} days}}",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lifetimeCleanDays": "{count} clean days total",
+  "@lifetimeCleanDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cleanRatio30d": "30-day clean ratio",
+  "minorLapseTitle": "Minor Lapse",
+  "minorLapseBody": "A lapse does not erase your total progress. Keep your timer and lifetime clean days intact.",
+  "fullResetTitle": "Full Reset",
+  "fullResetBody": "Starts a fresh current run from right now while keeping your lifetime clean days.",
+  "avatarStageSeed": "Seed",
+  "avatarStageSprout": "Sprout",
+  "avatarStageSapling": "Sapling",
+  "avatarStageYoungTree": "Young Tree",
+  "avatarStageStrongTree": "Strong Tree",
+  "avatarCompanionTitle": "Growth Companion",
+  "avatarNeverRegresses": "Grows with every step and never loses progress.",
+  "avatarPointsProgress": "{points} / {next} growth points",
+  "@avatarPointsProgress": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "avatarMaxStageReached": "{points} growth points • Full bloom",
+  "@avatarMaxStageReached": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsShopTitle": "Custom Rewards Shop",
+  "rewardsAddButton": "Add Reward",
+  "rewardsRewardTitleLabel": "Reward name",
+  "rewardsRewardTitleHint": "e.g., Coffee break or movie night",
+  "rewardsCostLabel": "Cost (coins)",
+  "rewardsBuyButton": "Redeem",
+  "rewardsRedeemedCount": "Redeemed {count}x",
+  "@rewardsRedeemedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsRedeemedToast": "Enjoy your reward: {title}",
+  "@rewardsRedeemedToast": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsInsufficientCoins": "Need {needed} more coins to redeem this reward.",
+  "@rewardsInsufficientCoins": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsMilestonesTitle": "Milestone Coins",
+  "rewardsMilestonesClaim": "Claim +{coins}",
+  "@rewardsMilestonesClaim": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsMilestoneClaimed": "Claimed",
+  "rewardsMilestoneLocked": "Upcoming",
+  "rewardsCoinRulesTitle": "Coin Rules",
+  "rewardsCoinEarnLabel": "Coins per completed task",
+  "rewardsCoinPenaltyLabel": "Coins on missed task (0 = off)",
+  "rewardsLedgerTitle": "Recent Coin Activity",
+  "rewardsLedgerEmpty": "Complete a task to earn your first coins.",
+  "milestone24h": "24 Hours",
+  "milestone3d": "3 Days",
+  "milestone1w": "1 Week",
+  "milestone2w": "2 Weeks",
+  "milestone1m": "30 Days",
+  "milestone90d": "90 Days",
+  "milestone1y": "1 Year",
+  "supportTabRecovery": "Recovery",
+  "supportTabQuotes": "Do-Instead & Quotes",
+  "pledgeCardTitle": "Morning Pledge",
+  "pledgeHoldPrompt": "Press and hold to make today's pledge",
+  "pledgeComplete": "Pledge made for today",
+  "pledgeTopReasonsHint": "Your top reasons for staying steady:",
+  "pledgeNoReasonsHint": "Add personal reasons below to see them here each morning.",
+  "eveningReviewTitle": "Evening Review",
+  "eveningReviewClean": "Clean",
+  "eveningReviewLapse": "Lapse",
+  "eveningReviewEasy": "Easy",
+  "eveningReviewHard": "Hard",
+  "eveningReviewNoteHint": "Optional note about today...",
+  "eveningReviewSaved": "Evening review saved. Total progress stays intact.",
+  "eveningReviewLoggedStatus": "Logged today: {outcome} • {difficulty}",
+  "@eveningReviewLoggedStatus": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "sosButtonLabel": "SOS",
+  "sosBannerTitle": "Need a calm reset right now?",
+  "sosBannerSubtitle": "60s box breathing followed by a Do-Instead step. Works 100% offline.",
+  "sosStartButton": "Start 60s SOS",
+  "sosBreathingTitle": "60-Second Box Breathing",
+  "sosInhale": "Breathe in",
+  "sosHold": "Hold",
+  "sosExhale": "Breathe out",
+  "sosSkipToAction": "Skip to Rescue Task",
+  "sosNextDoInstead": "Pick a Rescue Task",
+  "sosTriggerNoteHint": "Optional: what triggered this urge?",
+  "sosLogUrgeDone": "Log Urge & Finish",
+  "sosUrgeLoggedToast": "Urge logged calmly. You got through that wave.",
+  "sosUrgesLoggedCount": "{count} urges logged",
+  "@sosUrgesLoggedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doInsteadTitle": "Do-Instead Tasks",
+  "reasonsTitle": "My Reasons",
+  "reasonsAddButton": "Add Reason",
+  "reasonsFieldHint": "Why this matters to you...",
+  "reasonsEmptyHint": "Add up to 3+ personal reasons. Your top 3 appear in your Morning Pledge and SOS.",
+  "quotesTitle": "Quotes Library",
+  "urgentHelpTitle": "Need urgent help?",
+  "urgentHelpDisclaimer": "Endriam is a self-help tool, not medical treatment. Reach out to your emergency contact or local helpline if you need immediate support.",
+  "urgentHelpContactLabel": "Personal emergency contact",
+  "urgentHelpContactEmpty": "No personal contact saved yet.",
+  "urgentHelpEditContact": "Set Contact",
+  "urgentHelpNameLabel": "Contact name",
+  "urgentHelpPhoneLabel": "Phone number",
+  "urgentHelpHelplines": "Helplines: Sri Lanka National Mental Health 1926 • CCCline 1333 • Local emergency services",
+  "reminderDiscreetTitle": "Endriam Check-In",
+  "reminderDiscreetBody": "Take a quiet moment to review your plan for today.",
+  "pressBackToExit": "Press back again to exit",
+  "emptyHistoryFriendly": "Your progress will appear here as you log your days. Start with one small step today.",
+  "progressSubTabInsights": "Insights",
+  "progressSubTabRiskRadar": "Risk Radar",
+  "insightsEmptyTitle": "Your progress story starts here",
+  "insightsEmptyBody": "Log an evening review or tap any date on the calendar below to track clean days, streaks, and patterns.",
+  "insightsCurrentStreakLabel": "Clean Streak",
+  "insightsBestStreakLabel": "Best Streak",
+  "insightsCleanRatio30dLabel": "30-Day Clean Ratio",
+  "insightsDaysUnit": "{count}d",
+  "@insightsDaysUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsNoDataYet": "No logs yet",
+  "dotCalendarTitle": "Monthly Dot Calendar",
+  "dotCalendarSubtitle": "Tap any day to log or edit its status.",
+  "dotCalendarLegendClean": "Clean",
+  "dotCalendarLegendLapse": "Lapse",
+  "dotCalendarLegendReset": "Reset",
+  "dotCalendarEditDayTitle": "Edit {date}",
+  "@dotCalendarEditDayTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dotCalendarClearDay": "Clear entry",
+  "simpleStatsTitle": "Simple Statistics",
+  "simpleStatsSparseNote": "Add a few more days of logs to reveal your patterns. Keep going at your own pace.",
+  "simpleStatsCleanDays": "Clean Days",
+  "simpleStatsLapseDays": "Minor Lapses",
+  "simpleStatsResetDays": "Resets",
+  "simpleStatsUrgesLogged": "Urges Logged",
+  "simpleStatsBreathingDone": "Breathing Completed",
+  "simpleStatsPeakHour": "Most Common Urge Time",
+  "savingsTitle": "Savings Calculator",
+  "savingsSubtitle": "Type any unit you care about (hours, coffees, LKR, USD, etc.).",
+  "savingsUnitLabel": "Unit label",
+  "savingsUnitHint": "e.g. hours, LKR, cups",
+  "savingsDailyRateLabel": "Amount per clean day",
+  "savingsDailyRateHint": "e.g. 2.5 or 500",
+  "savingsSaveConfig": "Update Savings",
+  "savingsTotalSaved": "Saved So Far",
+  "savingsMonthlyProjection": "30-Day Est.",
+  "savingsYearlyProjection": "1-Year Est.",
+  "savingsEmptyHint": "Enter a unit and daily amount above to estimate what you have saved.",
+  "securitySectionTitle": "Privacy & App Lock",
+  "securityPinLockTitle": "PIN Lock",
+  "securityPinLockSubtitleEnabled": "App requires a PIN when reopened",
+  "securityPinLockSubtitleDisabled": "Protect your habits with a 4 to 6 digit PIN",
+  "securitySetPin": "Set PIN",
+  "securityRemovePin": "Remove PIN",
+  "securityBiometricTitle": "Biometric Unlock",
+  "securityBiometricSubtitle": "Use fingerprint or face unlock alongside your PIN",
+  "securityHideRecentAppsTitle": "Hide in Recent Apps",
+  "securityHideRecentAppsSubtitle": "Blur or blank Endriam in Android recent apps and block screenshots",
+  "securityPinDialogTitle": "Set App PIN",
+  "securityPinEnterHint": "Enter 4 to 6 digits",
+  "securityPinConfirmHint": "Confirm PIN",
+  "securityPinMismatchError": "PINs do not match",
+  "securityPinInvalidError": "PIN must be 4 to 6 digits",
+  "securityLockScreenTitle": "Endriam is Locked",
+  "securityLockScreenSubtitle": "Enter your PIN to continue",
+  "securityUnlockButton": "Unlock",
+  "securityUseBiometricButton": "Use Biometrics",
+  "securityWrongPinError": "Incorrect PIN. Try again.",
+  "widgetSectionTitle": "Discreet Home-Screen Widget",
+  "widgetSectionSubtitle": "Shows only generic daily progress and streak count. Never reveals habit names.",
+  "widgetSyncNow": "Refresh Widget",
+  "supportSubTabDoInstead": "Rescue Tasks & Quotes",
+  "sosDescription": "60-second box breathing (4-4-4-4), then a calm Rescue Task.",
+  "settingsRecoveryModeTitle": "Recovery Tools (Optional)",
+  "settingsRecoveryModeSubtitle": "Enable SOS breathing, Quit Timers, Morning Pledge, Evening Review, and Reasons"
+}

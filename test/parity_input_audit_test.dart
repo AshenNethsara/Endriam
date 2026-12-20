@@ -9,7 +9,9 @@ import 'package:endriam/features/shell/app_shell.dart';
 import 'package:endriam/features/today/today_screen.dart';
 import 'package:endriam/features/splash/minimal_splash_screen.dart';
 import 'package:endriam/features/focus/focus_screen.dart';
+import 'package:endriam/l10n/generated/app_localizations.dart';
 import 'package:endriam/state/app_providers.dart';
+import 'package:endriam/state/v3_task_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -450,8 +452,13 @@ void main() {
             endriamProvider.overrideWith(
               (ref) => EndriamNotifier(ref, initialState: _richSeedState(), useDb: false),
             ),
+            v3TaskControllerProvider.overrideWith(
+              (ref) => V3TaskController(useDb: false, initialState: const V3TaskState()),
+            ),
           ],
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: EndriamTheme.build(AppThemePreset.obsidian),
             home: const AppShell(),
           ),
@@ -459,9 +466,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Plan'), findsOneWidget);
-      expect(find.text('Focus'), findsOneWidget);
-      expect(find.text('Patterns'), findsOneWidget);
+      expect(find.text('Progress'), findsOneWidget);
+      expect(find.text('Rewards'), findsOneWidget);
+      expect(find.text('Support'), findsOneWidget);
     });
 
     testWidgets('MinimalSplashGate renders OLED Minimal Splash & fades to child', (tester) async {

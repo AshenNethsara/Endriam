@@ -1,118 +1,65 @@
-<div align="center">
-  <img src="assets/icons/endriam_logo.svg" alt="Endriam Logo" width="84" height="84" />
-  <h1>Endriam</h1>
-  <p><strong>100% Free, Open-Source, Offline-First Android Discipline, Habit-Tracking &amp; Pattern-Analysis App</strong></p>
+# Endriam (v3.0)
 
-  <p>
-    <a href="https://github.com/AshenNethsara/Endriam/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v2.5.0%2B20-0F766E?style=flat-square" alt="Release v2.5.0+20" />
-    </a>
-    <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-GPL--3.0-00897B?style=flat-square" alt="License GPL-3.0" />
-    </a>
-    <img src="https://img.shields.io/badge/Flutter-3.3%2B-02569B?style=flat-square" alt="Flutter" />
-    <img src="https://img.shields.io/badge/Platform-Android%20(armeabi--v7a)-1B5E20?style=flat-square" alt="Android" />
-  </p>
+**Endriam** is a 100% free, open-source (**GNU GPL v3.0**), offline-first Android habit, discipline, and recovery app built with Flutter.
 
-  <p>
-    <a href="https://endriam.learnaid.org.lk/">Website</a> &middot;
-    <a href="https://github.com/AshenNethsara/Endriam/releases/latest">Download APK</a> &middot;
-    <a href="https://endriam.learnaid.org.lk/privacy.html">Privacy Policy</a> &middot;
-    <a href="https://endriam.learnaid.org.lk/terms.html">Terms of Service</a> &middot;
-    <a href="CHANGELOG.md">Changelog</a>
-  </p>
-</div>
+No ads. No analytics. No accounts. No subscriptions. All data stays on your device in local SQLite storage, with optional, user-started encrypted-scope Google Drive (`appDataFolder`) backup or offline JSON export/import.
 
-## Overview
+## Key Features (v3.0)
 
-Endriam (`com.endriam.app`) is built for distraction-free daily discipline without subscriptions, ads, telemetry, or mandatory cloud accounts. Every habit, streak, slip log, and 24-hour risk pattern is stored locally in SQLite on your device, with optional one-tap encrypted backup to your own private Google Drive `appDataFolder`.
+### 1. Today Tab (Tasks & Quit Timers)
+- **Habits (`+` / `-`):** Positive, negative, or dual-direction habits with instant tap tracking.
+- **Dailies:** Flexible schedules (every day, selected weekdays, or every N days) with DST-safe streak calculation.
+- **To-Dos:** One-off tasks with checklists and due dates.
+- **Quit Timers:** Calm recovery timers with **Minor Lapse** (Anti-AVE, keeps timer running without shaming) vs. **Full Reset** (preserves lifetime clean days).
+- **Tags & Discreet Reminders:** Filter tasks by tag; local reminders use `NotificationVisibility.private` and generic copy so lock screens never reveal the habit being quit.
 
-## Screenshots
+### 2. Progress Tab (Insights & Risk Radar)
+- **Monthly Dot Calendar:** Tap any date to log or edit `Clean`, `Lapse`, `Reset`, or clear the day.
+- **Streaks, 30-Day Clean Ratio & Simple Statistics:** Friendly empty and sparse states with zero visual noise.
+- **Custom-Unit Savings Calculator:** Type any unit label you care about (`LKR`, `hours`, `coffees`, etc.) with no fixed currency.
+- **24-Hour Risk Radar & 4-Week Consistency Heatmap:** Preserved from v2.5.0 under the Risk Radar sub-tab.
 
-| Today | Plan | Focus | Patterns |
-| :---: | :---: | :---: | :---: |
-| <img src="test/goldens/01_today.png" alt="Today Screen" width="200" /> | <img src="test/goldens/02_plan.png" alt="Plan Screen" width="200" /> | <img src="test/goldens/03_focus.png" alt="Focus Screen" width="200" /> | <img src="test/goldens/04_patterns.png" alt="Patterns Screen" width="200" /> |
+### 3. Rewards Tab (Gentle Gamification)
+- **Original 5-Stage Companion Avatar:** Flutter-drawn companion (`Seed -> Sprout -> Sapling -> Young Tree -> Strong Tree`) that never regresses.
+- **Custom Real-Life Reward Shop:** Create your own rewards and redeem them with earned coins.
+- **Configurable Coin Rules & Milestones:** Default `+10` earn, `-3` miss (floored at `0`, penalty configurable to `0`), plus one-time milestone coin bonuses (`24h`, `3d`, `1w`, `2w`, `1m`, `90d`, `1y`).
 
-## Key Features
+### 4. Support Tab (Offline Recovery Tools & 1,591 Bilingual Quotes)
+- **1-Tap Offline SOS Flow:** Reachable from the top bar on any screen — 60-second `4-4-4-4` box breathing, top 3 personal reasons, Do-Instead task selection, and offline urge logging.
+- **Press-and-Hold Morning Pledge & Evening Review:** Calm daily check-ins where logging a lapse never lowers lifetime progress or coins.
+- **Personal Reasons Manager:** Add, edit, delete, and reorder your reasons.
+- **Do-Instead Tasks & 1,591 Bilingual Quotes:** All 1,591 English/Sinhala quotes across 8 Knowledge Systems and 4 Life Focuses preserved untouched.
 
-- **Minimal OLED Splash & Zero-Scroll Today Home:** Fast cold start (`#071113` native launch surface) into a single-screen overview with Hero Rank, XP, Minted Coins, 4 unlockable badges, adaptive Streak and Pace KPIs, the 4-Week Consistency Heatmap, and a one-tap Focus Rescue shortcut.
-- **Plan:** Daily habits with interactive sub-steps, milestone goals, quick to-dos, and a real-life Reward Shop backed by earned coins.
-- **Focus Rescue & Cognitive Training:** Distraction-rescue bento tabs with category-free Do-Instead tasks, 1,591 bilingual wisdom quotes (`EN | සිං`), 204 Mindset Sparks (`Social Courage` and `Out of the Box`), and 4 cognitive drills (`Schulte 5x5`, `Go / No-Go`, `Visual 3x3 N-Back`, and `Adaptive Digit-Span`).
-- **Patterns & 24-Hour Risk Radar:** Interactive direct-touch 24-Hour Radial Risk Radar (`Risk -` / `Risk +`, `Log Slip`), If-Then Counter-Moves, and configurable Slip Rules (`Awareness`, `Reset`, or `HP`).
-- **Privacy-First Cloud Sync & Backup:** Optional Google Drive Cloud Sync using only the sandboxed `drive.appdata` scope (Endriam cannot view or modify any other files in your Drive), plus offline JSON export and import.
-- **Themes, Typography & Performance:** 4 themes (`Obsidian OLED`, `Porcelain Light`, `Sage Calm`, `Material You`), independent English (`PlusJakartaSans`) and Sinhala (`AbhayaLibre`) font size controls, and hardware-accelerated Skia 60fps rendering tuned for `armeabi-v7a` Android devices.
+### 5. Privacy, Security & Backup (Settings Drawer)
+- **PIN & Biometric App Lock:** 4–6 digit PIN stored as an iterated salted SHA-256 hash in Android EncryptedSharedPreferences, with optional fingerprint/face unlock.
+- **Hide in Recent Apps (`FLAG_SECURE`):** Blanks Endriam in Android's recent-apps switcher and blocks screenshots when enabled.
+- **Discreet Android Home-Screen Widget:** Shows generic daily progress and streak count only — never habit names.
+- **Offline JSON Backup (Merge or Replace) & Optional Google Drive `appDataFolder` Sync:** Transfer or restore all data across phones safely.
 
-## Tech Stack
+## Building & Testing from Source
 
-| Layer | Technology |
-| :--- | :--- |
-| Framework | Flutter (Dart `>=3.3.0 <4.0.0`) |
-| State Management | Riverpod (`flutter_riverpod`) |
-| Local Storage | SQLite (`sqflite`) & `shared_preferences` |
-| Cloud Sync | Google Sign-In & Google Drive REST API (`drive.appdata`) |
-| Notifications | `flutter_local_notifications` & `timezone` |
-| Typography | `PlusJakartaSans` (English) & `AbhayaLibre` (Sinhala) |
-| Rendering | Hardware-accelerated Skia (`EnableImpeller=false`) |
+### Prerequisites
+- Flutter SDK (stable 3.x)
+- Android SDK (`minSdk 24`, `targetSdk 35`, `compileSdk 36`)
+- JDK 17
 
-## Installation
-
-### Option 1: Download Prebuilt APK
-Download the latest signed release APK directly from [GitHub Releases](https://github.com/AshenNethsara/Endriam/releases/latest) and verify its checksum against `SHA256SUMS.txt`.
-
-### Option 2: Build from Source
-
-**Prerequisites:**
-- Flutter SDK `>= 3.3.0`
-- Android SDK & JDK 17
-
+### Run Locally
 ```bash
-git clone https://github.com/AshenNethsara/Endriam.git
-cd Endriam
 flutter pub get
-flutter test
-flutter build apk --release --target-platform android-arm
+flutter gen-l10n
+flutter run
 ```
 
-## Project Structure
-
-```text
-lib/
-  core/
-    gamification/   # XP, levels, ranks, and badge rules
-    services/       # Google Drive sync, Gist sync, notifications, haptics
-    theme/          # 4 themes and bilingual typography scales
-    widgets/        # Heatmap, emblems, and custom vector icons
-  data/
-    db/             # SQLite schema and migrations
-    models/         # Immutable data models
-    repositories/   # Local backup/restore serialization
-  features/
-    splash/         # Minimal OLED splash gate
-    shell/          # Active-tab navigation shell
-    today/          # Zero-scroll Today dashboard
-    plan/           # Habits, goals, to-dos, and reward shop
-    focus/          # Rescue tasks, bilingual quotes, sparks, and drills
-    patterns/       # 24-hour radial risk radar and If-Then rules
-    settings/       # Themes, fonts, guide, sync, and backups
-  state/            # Riverpod providers
-test/               # Unit, parity, and golden visual tests (24 tests)
-docs/               # OAuth setup guide and parity audit logs
+### Run Automated Test Suite
+```bash
+flutter test test/v3_calculators_test.dart test/v4_migration_test.dart test/v3_today_screen_test.dart test/v3_rewards_screen_test.dart test/v3_support_screen_test.dart test/v3_insights_and_security_test.dart test/v3_backup_restore_test.dart test/level_engine_test.dart test/parity_input_audit_test.dart test/quotes_shuffle_test.dart
 ```
 
-## Privacy & Data Handling
-
-Endriam operates with zero backend servers and zero analytics SDKs. All application data stays on your device unless you explicitly connect Google Drive Cloud Sync, which stores a single backup file inside your private Google Drive `appDataFolder`. Full details are published at [endriam.learnaid.org.lk/privacy.html](https://endriam.learnaid.org.lk/privacy.html).
-
-## Documentation
-
-- [CHANGELOG.md](CHANGELOG.md) — Release history through `v2.5.0+20`
-- [docs/GOOGLE_DRIVE_SYNC_SETUP.md](docs/GOOGLE_DRIVE_SYNC_SETUP.md) — Google Drive `appDataFolder` OAuth configuration guide
-- [docs/ENDRIAM_PARITY_TODO.md](docs/ENDRIAM_PARITY_TODO.md) — Feature parity checklist and audit log
-
-## Contributing
-
-Bug reports, pull requests, and translations are welcome. Before opening a pull request, run `flutter test` and ensure all tests pass.
+### Build Release APKs
+```bash
+flutter build apk --release --split-per-abi
+```
 
 ## License
 
-Endriam is free software licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
+Endriam is free software licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for full terms.

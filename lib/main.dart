@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/endriam_theme.dart';
+import 'features/security/app_lock_gate.dart';
 import 'features/shell/app_shell.dart';
 import 'features/splash/minimal_splash_screen.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'state/app_providers.dart';
 
 Future<void> main() async {
@@ -30,6 +32,8 @@ class EndriamApp extends ConsumerWidget {
       return MaterialApp(
         title: 'Endriam',
         debugShowCheckedModeBanner: false,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: EndriamTheme.build(
           themePreset,
           dynamicLight: lightDynamic,
@@ -37,7 +41,7 @@ class EndriamApp extends ConsumerWidget {
           platformBrightness: platformBrightness,
           englishFontScale: englishFontScale,
         ),
-        home: MinimalSplashGate(enabled: showSplash, child: const AppShell()),
+        home: MinimalSplashGate(enabled: showSplash, child: const AppLockGate(child: AppShell())),
       );
     }
 

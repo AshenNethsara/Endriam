@@ -9,7 +9,7 @@ import '../db/app_database.dart';
 /// can be plugged in later without touching UI or database logic.
 abstract class BackupRepository {
   Future<String> exportBackup();
-  Future<bool> importBackup();
+  Future<bool> importBackup({RestoreMode mode = RestoreMode.replace});
 }
 
 class LocalJsonBackupRepository implements BackupRepository {
@@ -29,7 +29,7 @@ class LocalJsonBackupRepository implements BackupRepository {
   }
 
   @override
-  Future<bool> importBackup() async {
+  Future<bool> importBackup({RestoreMode mode = RestoreMode.replace}) async {
     final res = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['json'],
@@ -37,7 +37,7 @@ class LocalJsonBackupRepository implements BackupRepository {
     if (res == null || res.files.single.path == null) return false;
     final content = await File(res.files.single.path!).readAsString();
     final decoded = jsonDecode(content) as Map<String, dynamic>;
-    await _db.restoreSnapshot(decoded);
+    await _db.restoreSnapshot(decoded, mode: mode);
     return true;
   }
 }

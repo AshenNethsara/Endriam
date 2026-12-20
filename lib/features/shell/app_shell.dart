@@ -5,12 +5,15 @@ import 'package:intl/intl.dart';
 import '../../core/theme/endriam_theme.dart';
 import '../../core/widgets/endriam_emblems.dart';
 import '../../core/widgets/endriam_icons.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../state/app_providers.dart';
-import '../patterns/patterns_screen.dart';
-import '../plan/plan_screen.dart';
+import '../../state/v3_recovery_controller.dart';
+import '../support/sos_breathing_sheet.dart';
+import '../support/v3_support_screen.dart';
+import '../progress/v3_progress_screen.dart';
+import '../rewards/v3_rewards_screen.dart';
 import '../settings/settings_screen.dart';
-import '../today/today_screen.dart';
-import '../focus/focus_screen.dart';
+import '../today/v3_today_screen.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -20,16 +23,26 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   DateTime? _lastBackPress;
 
+  // v3.0 4-Tab Architecture:
+  // 0: Today    -> V3TodayScreen (Habits, Dailies, To-Dos, Quit Timers)
+  // 1: Progress -> PatternsScreen (24h Risk Radar + Heatmap; expanded in Phase 5)
+  // 2: Rewards  -> PlanScreen (Custom Reward Shop; dedicated Rewards + Avatar in Phase 3)
+  // 3: Support  -> FocusScreen (Do-Instead + 1,591 Bilingual Quotes; SOS + Reasons in Phase 4)
   static const _screens = [
-    TodayScreen(),
-    PlanScreen(),
-    FocusScreen(),
-    PatternsScreen(),
+    V3TodayScreen(),
+    V3ProgressScreen(),
+    V3RewardsScreen(),
+    V3SupportScreen(),
   ];
 
   void _handleBack() {
+    if (_scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
     final settingsOpen = ref.read(settingsOpenProvider);
     if (settingsOpen) {
       ref.read(settingsOpenProvider.notifier).state = false;
@@ -46,12 +59,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       return;
     }
     _lastBackPress = now;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Press back again to exit'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(l10n.pressBackToExit),
+          duration: const Duration(seconds: 2),
         ),
       );
   }
@@ -59,17 +73,19 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final ec = context.ec;
+    final l10n = AppLocalizations.of(context);
     final idx = ref.watch(activeTabProvider);
     final settingsOpen = ref.watch(settingsOpenProvider);
+    final recoveryEnabled = ref.watch(v3RecoveryControllerProvider.select((s) => s.recoveryEnabled));
     final dateStr = DateFormat('EEE, MMM d').format(DateTime.now());
 
     final (title, subtitle) = settingsOpen
-        ? ('Settings', 'Customizable Engine')
+        ? (l10n.navSettings, l10n.subtitleSettings)
         : switch (idx) {
-            0 => ('Endriam', dateStr),
-            1 => ('Plan', 'Habits & Goals'),
-            2 => ('Focus Rescue', 'Do Instead & 1,591 Quotes'),
-            _ => ('Patterns', 'Radar & 4-Week Heatmap'),
+            0 => (l10n.appTitle, dateStr),
+            1 => (l10n.navProgress, l10n.subtitleProgress),
+            2 => (l10n.navRewards, l10n.subtitleRewards),
+            _ => (l10n.navSupport, l10n.subtitleSupport),
           };
 
     return PopScope(
@@ -78,7 +94,41 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (!didPop) _handleBack();
       },
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: ec.bg,
+        endDrawer: Drawer(
+          key: const Key('settings_drawer'),
+          backgroundColor: ec.bg,
+          width: MediaQuery.sizeOf(context).width * 0.9,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  child: Row(
+                    children: [
+                      Text(
+                        l10n.navSettings,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: ec.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: EndriamIcon(LucideGlyph.xClose, size: 18, color: ec.textPrimary),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: ec.border),
+                const Expanded(child: SettingsScreen()),
+              ],
+            ),
+          ),
+        ),
         appBar: AppBar(
           backgroundColor: ec.bg,
           surfaceTintColor: Colors.transparent,
@@ -89,24 +139,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           titleSpacing: 16,
           title: Row(
             children: [
-              if (settingsOpen)
-                InkWell(
-                  borderRadius: BorderRadius.circular(11),
-                  onTap: () => ref.read(settingsOpenProvider.notifier).state = false,
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: ec.surfaceSoft,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: ec.border),
-                    ),
-                    alignment: Alignment.center,
-                    child: EndriamIcon(LucideGlyph.chevronLeft, size: 18, color: ec.textPrimary),
-                  ),
-                )
-              else
-                const FoldedPaperELogo(size: 32),
+              const FoldedPaperELogo(size: 32),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -136,34 +169,58 @@ class _AppShellState extends ConsumerState<AppShell> {
             ],
           ),
           actions: [
+            if (recoveryEnabled)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  key: const Key('btn_top_sos'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => showSosBreathingSheet(context, ref),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: ec.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: ec.accent),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    l10n.sosButtonLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: ec.accent,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: InkWell(
                 key: const Key('btn_top_settings'),
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => ref.read(settingsOpenProvider.notifier).state = !settingsOpen,
+                onTap: () => _scaffoldKey.currentState?.openEndDrawer(),
                 child: Container(
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: settingsOpen ? ec.accentSoft : ec.surfaceSoft,
+                    color: ec.surfaceSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: settingsOpen ? ec.accent : ec.border),
+                    border: Border.all(color: ec.border),
                   ),
                   alignment: Alignment.center,
                   child: EndriamIcon(
                     LucideGlyph.settingsGear,
                     size: 19,
-                    color: settingsOpen ? ec.accent : ec.textPrimary,
+                    color: ec.textPrimary,
                   ),
                 ),
               ),
             ),
           ],
         ),
-        body: settingsOpen
-            ? const SettingsScreen()
-            : _screens[idx.clamp(0, _screens.length - 1)],
+        body: _screens[idx.clamp(0, _screens.length - 1)],
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
             color: ec.surface,
@@ -178,42 +235,30 @@ class _AppShellState extends ConsumerState<AppShell> {
                   _NavItem(
                     key: const Key('nav_today'),
                     glyph: LucideGlyph.todayBento,
-                    label: 'Today',
-                    active: !settingsOpen && idx == 0,
-                    onTap: () {
-                      ref.read(settingsOpenProvider.notifier).state = false;
-                      ref.read(activeTabProvider.notifier).state = 0;
-                    },
+                    label: l10n.navToday,
+                    active: idx == 0,
+                    onTap: () => ref.read(activeTabProvider.notifier).state = 0,
                   ),
                   _NavItem(
-                    key: const Key('nav_plan'),
-                    glyph: LucideGlyph.planCheck,
-                    label: 'Plan',
-                    active: !settingsOpen && idx == 1,
-                    onTap: () {
-                      ref.read(settingsOpenProvider.notifier).state = false;
-                      ref.read(activeTabProvider.notifier).state = 1;
-                    },
-                  ),
-                  _NavItem(
-                    key: const Key('nav_focus'),
-                    glyph: LucideGlyph.shieldCheck,
-                    label: 'Focus',
-                    active: !settingsOpen && idx == 2,
-                    onTap: () {
-                      ref.read(settingsOpenProvider.notifier).state = false;
-                      ref.read(activeTabProvider.notifier).state = 2;
-                    },
-                  ),
-                  _NavItem(
-                    key: const Key('nav_patterns'),
+                    key: const Key('nav_progress'),
                     glyph: LucideGlyph.patternsRadar,
-                    label: 'Patterns',
-                    active: !settingsOpen && idx == 3,
-                    onTap: () {
-                      ref.read(settingsOpenProvider.notifier).state = false;
-                      ref.read(activeTabProvider.notifier).state = 3;
-                    },
+                    label: l10n.navProgress,
+                    active: idx == 1,
+                    onTap: () => ref.read(activeTabProvider.notifier).state = 1,
+                  ),
+                  _NavItem(
+                    key: const Key('nav_rewards'),
+                    glyph: LucideGlyph.storefront,
+                    label: l10n.navRewards,
+                    active: idx == 2,
+                    onTap: () => ref.read(activeTabProvider.notifier).state = 2,
+                  ),
+                  _NavItem(
+                    key: const Key('nav_support'),
+                    glyph: LucideGlyph.shieldCheck,
+                    label: l10n.navSupport,
+                    active: idx == 3,
+                    onTap: () => ref.read(activeTabProvider.notifier).state = 3,
                   ),
                 ],
               ),

@@ -9,6 +9,9 @@ import '../../core/widgets/endriam_icons.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/models.dart';
 import '../../state/app_providers.dart';
+import '../../state/v3_recovery_controller.dart';
+import '../../state/v3_task_controller.dart';
+import '../security/v3_security_settings_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -290,6 +293,8 @@ class SettingsScreen extends ConsumerWidget {
                                   final snap = await GoogleDriveSyncService.instance.restoreSnapshot();
                                   await AppDatabase.instance.restoreSnapshot(snap);
                                   await ref.read(endriamProvider.notifier).reloadAll();
+                    await ref.read(v3TaskControllerProvider.notifier).load();
+                    await ref.read(v3RecoveryControllerProvider.notifier).load();
                                   driveState = await GoogleDriveSyncService.instance.loadState();
                                   setModalState(() => statusMsg = 'Google Drive backup restored!');
                                 } catch (e) {
@@ -405,6 +410,8 @@ class SettingsScreen extends ConsumerWidget {
                                       .restoreSnapshot(overrideToken: tokCtrl.text);
                                   await AppDatabase.instance.restoreSnapshot(snap);
                                   await ref.read(endriamProvider.notifier).reloadAll();
+                    await ref.read(v3TaskControllerProvider.notifier).load();
+                    await ref.read(v3RecoveryControllerProvider.notifier).load();
                                   setModalState(() => statusMsg = 'Cloud backup restored!');
                                 } catch (e) {
                                   setModalState(() => statusMsg = e.toString().replaceFirst('Exception: ', ''));
@@ -845,6 +852,8 @@ class SettingsScreen extends ConsumerWidget {
         toggleRow('Daily Habit Reminders', s.habitNotif, (v) => notifier.update(s.copyWith(habitNotif: v))),
 
         const SizedBox(height: 8),
+        const V3SecuritySettingsCard(),
+
         // 5. CLOUD SYNC + OFFLINE JSON BACKUP
         Row(
           children: [
@@ -884,12 +893,48 @@ class SettingsScreen extends ConsumerWidget {
           child: OutlinedButton.icon(
             key: const Key('btn_import_json'),
             onPressed: () async {
+              final mode = await showDialog<RestoreMode>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Import Backup Mode'),
+                  content: const Text(
+                    'Choose Merge to keep your current data and add records from the backup, or Replace to overwrite local data with the backup.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    OutlinedButton(
+                      key: const Key('btn_restore_merge'),
+                      onPressed: () => Navigator.of(ctx).pop(RestoreMode.merge),
+                      child: const Text('Merge'),
+                    ),
+                    FilledButton(
+                      key: const Key('btn_restore_replace'),
+                      onPressed: () => Navigator.of(ctx).pop(RestoreMode.replace),
+                      child: const Text('Replace'),
+                    ),
+                  ],
+                ),
+              );
+              if (mode == null) return;
               try {
-                final ok = await ref.read(backupRepositoryProvider).importBackup();
+                final ok = await ref.read(backupRepositoryProvider).importBackup(mode: mode);
                 if (ok) {
                   await ref.read(endriamProvider.notifier).reloadAll();
+                  await ref.read(v3TaskControllerProvider.notifier).load();
+                  await ref.read(v3RecoveryControllerProvider.notifier).load();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Offline backup restored!')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          mode == RestoreMode.merge
+                              ? 'Offline backup merged!'
+                              : 'Offline backup restored!',
+                        ),
+                      ),
+                    );
                   }
                 }
               } catch (e) {
@@ -900,6 +945,23 @@ class SettingsScreen extends ConsumerWidget {
             },
             icon: EndriamIcon(LucideGlyph.upload, size: 15, color: ec.accent),
             label: const Text('Import Offline JSON Backup'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton(
+            key: const Key('btn_open_source_licenses'),
+            onPressed: () => showLicensePage(
+              context: context,
+              applicationName: 'Endriam',
+              applicationVersion: '3.0.0',
+              applicationLegalese: 'GNU General Public License v3.0 (GPL-3.0)',
+            ),
+            child: Text(
+              'Open-Source & Third-Party Licenses (GPL v3.0)',
+              style: TextStyle(fontSize: 12.5, color: ec.textMuted),
+            ),
           ),
         ),
       ],

@@ -201,7 +201,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             children: [
               _UnderlineTab(
                 key: const Key('focus_tab_tasks'),
-                label: 'Do Instead (${tasks.length})',
+                label: 'Rescue Tasks (${tasks.length})',
                 active: _activeTab == 0,
                 onTap: () => setState(() => _activeTab = 0),
               ),

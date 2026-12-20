@@ -1,3 +1,15 @@
+## [3.0.0] - 2026-12-20
+
+### Added
+- **Data Foundation & Migration (v3 -> v4):** Lossless SQLite migration adding 9 `v3_*` tables while preserving all 11 v2.5.0 tables and 1,591 bilingual quotes. Pure Dart domain calculators for schedules, streaks, clean ratios, coin rules, avatar stages, savings, insights, and salted PIN hashing.
+- **4-Tab Navigation + Settings Drawer:** Dedicated Today, Progress, Rewards, and Support tabs with Dark OLED and Light themes and Flutter `gen-l10n` ARB localization (`lib/l10n/app_en.arb`).
+- **Today Tab:** Habits (`+`/`-`), flexible Dailies (daily, weekdays, every N days), Checklist To-Dos, Quit Timers (Minor Lapse vs. Full Reset), tag filters, and discreet local reminders (`NotificationVisibility.private`; removed `SCHEDULE_EXACT_ALARM`).
+- **Rewards Tab (Gentle Gamification):** Original Flutter-drawn 5-stage non-regressing companion avatar, custom real-life reward shop, configurable coin rules (`+10` earn, `-3` miss, floored at `0`, penalty configurable to `0`), and one-time milestone coin bonuses (`24h`..`1y`).
+- **Support Tab (Offline Recovery):** 1-tap offline SOS flow (60s `4-4-4-4` box breathing -> Do-Instead task -> urge log), press-and-hold Morning Pledge showing top 3 reasons, Evening Review, Personal Reasons reorder manager, and untouched `FocusScreen` with all 1,591 bilingual quotes.
+- **Progress Tab (Insights):** Monthly Dot Calendar with tap-to-edit (`Clean`, `Lapse`, `Reset`, `Clear`), Clean Streak & 30-day Clean Ratio cards, Simple Statistics with calm empty/sparse states, custom-unit Savings Calculator, and embedded 24-Hour Risk Radar.
+- **Privacy, App Lock & Home-Screen Widget:** Salted SHA-256 PIN lock (`flutter_secure_storage`), optional Biometric unlock (`local_auth` + `FlutterFragmentActivity`), Hide in Recent Apps (`FLAG_SECURE`), and discreet Android Home-Screen Widget.
+- **Backup & Open-Source Release:** Versioned JSON export/import with safe Merge-or-Replace choice, updated Google Drive `appDataFolder` sync including `v3_*` tables, `CONTRIBUTING.md`, Third-Party Licenses screen (GPL v3.0), and updated GitHub Actions release workflow.
+
 # Endriam Changelog
 
 ## [2.3.2+18] — 2026-12-18 (Refined App Icon — Minimal Flat Pro Adaptive & Legacy Set)
