@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/services.dart';
@@ -441,13 +442,17 @@ const List<String> kLifeFocuses = [
   'Out of the Box',
 ];
 
-final masterQuotesProvider = FutureProvider<List<MasterQuote>>((ref) async {
-  final raw = await rootBundle.loadString('assets/data/quotes_master.json');
+List<MasterQuote> _parseMasterQuotesIsolate(String raw) {
   final decoded = jsonDecode(raw) as List;
   return decoded
       .map((e) => MasterQuote.fromJson(e as Map<String, dynamic>))
       .where((q) => q.en.isNotEmpty)
       .toList();
+}
+
+final masterQuotesProvider = FutureProvider<List<MasterQuote>>((ref) async {
+  final raw = await rootBundle.loadString('assets/data/quotes_master.json');
+  return compute(_parseMasterQuotesIsolate, raw);
 });
 
 class BookmarkedQuotesNotifier extends StateNotifier<Set<String>> {

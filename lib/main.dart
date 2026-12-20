@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +12,11 @@ import 'state/app_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await NotificationService.instance.init();
-  } catch (_) {}
+  // Keep RAM footprint lean on 2 GB Android devices.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 24 << 20;
+  PaintingBinding.instance.imageCache.maximumSize = 60;
+  // Initialize local notifications & timezone DB asynchronously so cold start never stalls.
+  unawaited(NotificationService.instance.init().catchError((_) {}));
   runApp(const ProviderScope(child: EndriamApp()));
 }
 

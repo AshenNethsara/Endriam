@@ -670,7 +670,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportTabQuotes.
   ///
   /// In en, this message translates to:
-  /// **'Do-Instead & Quotes'**
+  /// **'Rescue Tasks & Quotes'**
   String get supportTabQuotes;
 
   /// No description provided for @pledgeCardTitle.
@@ -766,7 +766,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosBannerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'60s box breathing followed by a Do-Instead step. Works 100% offline.'**
+  /// **'60s box breathing followed by a Rescue Task. Works 100% offline.'**
   String get sosBannerSubtitle;
 
   /// No description provided for @sosStartButton.
@@ -838,7 +838,7 @@ abstract class AppLocalizations {
   /// No description provided for @doInsteadTitle.
   ///
   /// In en, this message translates to:
-  /// **'Do-Instead Tasks'**
+  /// **'Rescue Tasks'**
   String get doInsteadTitle;
 
   /// No description provided for @reasonsTitle.

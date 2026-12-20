@@ -11,7 +11,7 @@ class MinimalSplashGate extends StatefulWidget {
   const MinimalSplashGate({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 1150),
+    this.duration = const Duration(milliseconds: 420),
     this.enabled = true,
   });
 
@@ -53,7 +53,7 @@ class _MinimalSplashGateState extends State<MinimalSplashGate>
     final ec = context.ec;
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       child: _done

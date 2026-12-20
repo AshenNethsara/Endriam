@@ -333,7 +333,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supportTabRecovery => 'Recovery';
 
   @override
-  String get supportTabQuotes => 'Do-Instead & Quotes';
+  String get supportTabQuotes => 'Rescue Tasks & Quotes';
 
   @override
   String get pledgeCardTitle => 'Morning Pledge';
@@ -386,7 +386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosBannerSubtitle =>
-      '60s box breathing followed by a Do-Instead step. Works 100% offline.';
+      '60s box breathing followed by a Rescue Task. Works 100% offline.';
 
   @override
   String get sosStartButton => 'Start 60s SOS';
@@ -425,7 +425,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get doInsteadTitle => 'Do-Instead Tasks';
+  String get doInsteadTitle => 'Rescue Tasks';
 
   @override
   String get reasonsTitle => 'My Reasons';

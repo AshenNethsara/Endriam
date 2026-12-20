@@ -186,7 +186,7 @@
   "milestone90d": "90 Days",
   "milestone1y": "1 Year",
   "supportTabRecovery": "Recovery",
-  "supportTabQuotes": "Do-Instead & Quotes",
+  "supportTabQuotes": "Rescue Tasks & Quotes",
   "pledgeCardTitle": "Morning Pledge",
   "pledgeHoldPrompt": "Press and hold to make today's pledge",
   "pledgeComplete": "Pledge made for today",
@@ -212,7 +212,7 @@
   },
   "sosButtonLabel": "SOS",
   "sosBannerTitle": "Need a calm reset right now?",
-  "sosBannerSubtitle": "60s box breathing followed by a Do-Instead step. Works 100% offline.",
+  "sosBannerSubtitle": "60s box breathing followed by a Rescue Task. Works 100% offline.",
   "sosStartButton": "Start 60s SOS",
   "sosBreathingTitle": "60-Second Box Breathing",
   "sosInhale": "Breathe in",
@@ -231,7 +231,7 @@
       }
     }
   },
-  "doInsteadTitle": "Do-Instead Tasks",
+  "doInsteadTitle": "Rescue Tasks",
   "reasonsTitle": "My Reasons",
   "reasonsAddButton": "Add Reason",
   "reasonsFieldHint": "Why this matters to you...",

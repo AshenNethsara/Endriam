@@ -12,6 +12,7 @@ import '../../state/app_providers.dart';
 import '../../state/v3_recovery_controller.dart';
 import '../../state/v3_task_controller.dart';
 import '../security/v3_security_settings_card.dart';
+import 'app_update_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -947,6 +948,8 @@ class SettingsScreen extends ConsumerWidget {
             label: const Text('Import Offline JSON Backup'),
           ),
         ),
+        const SizedBox(height: 12),
+        const AppUpdateCard(),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
@@ -955,7 +958,7 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Endriam',
-              applicationVersion: '3.0.0',
+              applicationVersion: '3.1.0',
               applicationLegalese: 'GNU General Public License v3.0 (GPL-3.0)',
             ),
             child: Text(
