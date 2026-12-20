@@ -4,6 +4,16 @@
 
 No ads. No analytics. No accounts. No subscriptions. All data stays on your device in local SQLite storage, with optional, user-started encrypted-scope Google Drive (`appDataFolder`) backup or offline JSON export/import.
 
+## Screenshots (v3.0)
+
+| Today | Progress & Calendar | Rewards & Companion |
+| :---: | :---: | :---: |
+| ![Today Tab](docs/screenshots/01_today.png) | ![Progress Tab](docs/screenshots/02_progress.png) | ![Rewards Tab](docs/screenshots/03_rewards.png) |
+
+| Rescue Tasks & 1,591 Quotes | Privacy, Backup & Settings |
+| :---: | :---: |
+| ![Support and Quotes Tab](docs/screenshots/04_support_quotes.png) | ![Settings Drawer](docs/screenshots/05_settings.png) |
+
 ## Key Features (v3.0)
 
 ### 1. Today Tab (Tasks & Quit Timers)
@@ -24,11 +34,12 @@ No ads. No analytics. No accounts. No subscriptions. All data stays on your devi
 - **Custom Real-Life Reward Shop:** Create your own rewards and redeem them with earned coins.
 - **Configurable Coin Rules & Milestones:** Default `+10` earn, `-3` miss (floored at `0`, penalty configurable to `0`), plus one-time milestone coin bonuses (`24h`, `3d`, `1w`, `2w`, `1m`, `90d`, `1y`).
 
-### 4. Support Tab (Offline Recovery Tools & 1,591 Bilingual Quotes)
-- **1-Tap Offline SOS Flow:** Reachable from the top bar on any screen — 60-second `4-4-4-4` box breathing, top 3 personal reasons, Do-Instead task selection, and offline urge logging.
+### 4. Support Tab (Rescue Tasks, 1,591 Bilingual Quotes & Optional Recovery Tools)
+- **Optional Recovery Tools Toggle (OFF by default):** Enable Recovery Tools (SOS, Quit Timers, Morning Pledge, Evening Review) in Settings only when you need them. When OFF, the Support tab opens directly to Rescue Tasks and the categorized 1,591 bilingual quotes.
+- **1-Tap Offline SOS Flow:** Reachable from the top bar on any screen — 60-second `4-4-4-4` box breathing, top 3 personal reasons, Rescue Task selection, and offline urge logging.
 - **Press-and-Hold Morning Pledge & Evening Review:** Calm daily check-ins where logging a lapse never lowers lifetime progress or coins.
 - **Personal Reasons Manager:** Add, edit, delete, and reorder your reasons.
-- **Do-Instead Tasks & 1,591 Bilingual Quotes:** All 1,591 English/Sinhala quotes across 8 Knowledge Systems and 4 Life Focuses preserved untouched.
+- **Rescue Tasks & 1,591 Bilingual Quotes:** All 1,591 English/Sinhala quotes across 8 Knowledge Systems and 4 Life Focuses preserved untouched.
 
 ### 5. Privacy, Security & Backup (Settings Drawer)
 - **PIN & Biometric App Lock:** 4–6 digit PIN stored as an iterated salted SHA-256 hash in Android EncryptedSharedPreferences, with optional fingerprint/face unlock.
