@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/services/github_updater_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/endriam_theme.dart';
 import 'features/security/app_lock_gate.dart';
@@ -17,6 +18,8 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize = 60;
   // Initialize local notifications & timezone DB asynchronously so cold start never stalls.
   unawaited(NotificationService.instance.init().catchError((_) {}));
+  // Automatically delete leftover downloaded APK files after an update has been installed.
+  unawaited(const GitHubUpdaterService().cleanupLeftoverApks().catchError((_) => 0));
   runApp(const ProviderScope(child: EndriamApp()));
 }
 

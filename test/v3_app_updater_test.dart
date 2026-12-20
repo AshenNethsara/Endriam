@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:endriam/core/services/github_updater_service.dart';
 import 'package:endriam/domain/calculators/app_update_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AppUpdateCalculator', () {
@@ -42,6 +46,75 @@ void main() {
       final parsed = AppUpdateCalculator.parseSha256Sums(raw);
       expect(parsed['endriam-v3.1.0-arm64-v8a.apk'], hashA);
       expect(parsed['endriam-v3.1.0-armeabi-v7a.apk'], hashB);
+    });
+  });
+
+  group('GitHubUpdaterService leftover APK cleanup', () {
+    test('deletes installed and legacy updater APKs while ignoring non-updater files', () async {
+      final tempDir = await Directory.systemTemp.createTemp('endriam_apk_cleanup_test_');
+      try {
+        final installedApk = File('${tempDir.path}/endriam_update_v3.2.2.apk')..writeAsBytesSync([1, 2, 3, 4]);
+        final legacyApk = File('${tempDir.path}/endriam_update.apk')..writeAsBytesSync([5, 6, 7]);
+        final unrelatedFile = File('${tempDir.path}/keep_me.json')..writeAsStringSync('{}');
+
+        SharedPreferences.setMockInitialValues({
+          'endriam_pending_apk_update_v1': jsonEncode({
+            'tag': 'v3.2.2',
+            'apkName': 'endriam-v3.2.2-armeabi-v7a.apk',
+            'filePath': installedApk.path,
+            'sizeBytes': 4,
+          }),
+        });
+
+        const service = GitHubUpdaterService();
+        final deleted = await service.cleanupLeftoverApks(
+          cacheDirOverride: tempDir,
+          currentVersionOverride: '3.2.2',
+        );
+
+        expect(await installedApk.exists(), isFalse);
+        expect(await legacyApk.exists(), isFalse);
+        expect(await unrelatedFile.exists(), isTrue);
+        // installedApk is deleted by loadPendingVerifiedApk, legacyApk by directory sweep
+        expect(deleted, greaterThanOrEqualTo(1));
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('endriam_pending_apk_update_v1'), isNull);
+      } finally {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      }
+    });
+
+    test('preserves a still-newer pending verified APK while deleting older leftover APKs', () async {
+      final tempDir = await Directory.systemTemp.createTemp('endriam_apk_preserve_test_');
+      try {
+        final newerApk = File('${tempDir.path}/endriam_update_v3.3.0.apk')..writeAsBytesSync([1, 2, 3, 4, 5]);
+        final staleApk = File('${tempDir.path}/endriam_update_v3.2.1.apk')..writeAsBytesSync([9, 9]);
+
+        SharedPreferences.setMockInitialValues({
+          'endriam_pending_apk_update_v1': jsonEncode({
+            'tag': 'v3.3.0',
+            'apkName': 'endriam-v3.3.0-armeabi-v7a.apk',
+            'filePath': newerApk.path,
+            'sizeBytes': 5,
+          }),
+        });
+
+        const service = GitHubUpdaterService();
+        final deleted = await service.cleanupLeftoverApks(
+          cacheDirOverride: tempDir,
+          currentVersionOverride: '3.2.2',
+        );
+
+        expect(await newerApk.exists(), isTrue);
+        expect(await staleApk.exists(), isFalse);
+        expect(deleted, 1);
+      } finally {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      }
     });
   });
 }

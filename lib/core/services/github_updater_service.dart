@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/calculators/app_update_calculator.dart';
@@ -76,8 +77,9 @@ class UpdateCheckResult {
 }
 
 /// Strictly user-initiated updater backed by GitHub public Releases API
-/// (`AshenNethsara/Endriam`). Checks install permission BEFORE downloading and
-/// caches verified APKs across Android process restarts so users never re-download.
+/// (`AshenNethsara/Endriam`). Checks install permission BEFORE downloading,
+/// caches verified APKs across Android process restarts, and automatically
+/// deletes leftover cached APKs once installed.
 class GitHubUpdaterService {
   static const String repoOwner = 'AshenNethsara';
   static const String repoName = 'Endriam';
@@ -88,20 +90,27 @@ class GitHubUpdaterService {
 
   const GitHubUpdaterService();
 
+  /// Matches current (`endriam_update_<tag>.apk`) and legacy (`endriam_update.apk`)
+  /// updater APK files in app cache.
+  static bool isManagedUpdaterApkName(String fileName) {
+    final lower = fileName.toLowerCase();
+    return lower.startsWith('endriam_update') && lower.endsWith('.apk');
+  }
+
   Future<DeviceAppInfo> getDeviceAppInfo() async {
     try {
       final res = await _channel.invokeMapMethod<String, dynamic>('getAppVersionAndAbi');
       if (res != null) {
         return DeviceAppInfo(
-          versionName: (res['versionName'] as String?) ?? '3.2.1',
-          versionCode: (res['versionCode'] as num?)?.toInt() ?? 33,
+          versionName: (res['versionName'] as String?) ?? '3.2.2',
+          versionCode: (res['versionCode'] as num?)?.toInt() ?? 34,
           primaryAbi: (res['primaryAbi'] as String?) ?? 'armeabi-v7a',
         );
       }
     } catch (_) {}
     return const DeviceAppInfo(
-      versionName: '3.2.1',
-      versionCode: 33,
+      versionName: '3.2.2',
+      versionCode: 34,
       primaryAbi: 'armeabi-v7a',
     );
   }
@@ -152,6 +161,50 @@ class GitHubUpdaterService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Sweeps app cache for leftover `endriam_update*.apk` files (including legacy
+  /// `endriam_update.apk` and already-installed APKs) and deletes them to free
+  /// storage on low-end devices. When [keepPendingNewer] is true, preserves only
+  /// an intact verified APK that is still strictly newer than [currentVersion].
+  /// Returns the number of deleted APK files.
+  Future<int> cleanupLeftoverApks({
+    Directory? cacheDirOverride,
+    String? currentVersionOverride,
+    bool keepPendingNewer = true,
+  }) async {
+    int deletedCount = 0;
+    try {
+      final currentVersion = currentVersionOverride ?? (await getDeviceAppInfo()).versionName;
+      final cacheDir = cacheDirOverride ?? await getTemporaryDirectory();
+
+      String? keepAbsolutePath;
+      if (keepPendingNewer) {
+        final pending = await loadPendingVerifiedApk(currentVersion);
+        if (pending != null) {
+          keepAbsolutePath = File(pending.filePath).absolute.path;
+        }
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_pendingPrefKey);
+      }
+
+      if (await cacheDir.exists()) {
+        await for (final entity in cacheDir.list(followLinks: false)) {
+          if (entity is! File) continue;
+          final base = p.basename(entity.path);
+          if (!isManagedUpdaterApkName(base)) continue;
+          if (keepAbsolutePath != null && entity.absolute.path == keepAbsolutePath) {
+            continue;
+          }
+          try {
+            await entity.delete();
+            deletedCount++;
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    return deletedCount;
   }
 
   Future<void> _savePendingVerifiedApk(PendingApkUpdate pending) async {
@@ -231,9 +284,12 @@ class GitHubUpdaterService {
       return existing.filePath;
     }
 
-    if (await outFile.exists()) {
-      await outFile.delete();
-    }
+    // Clear any older leftover APKs before streaming the new one to save storage
+    await cleanupLeftoverApks(
+      cacheDirOverride: cacheDir,
+      currentVersionOverride: info.versionName,
+      keepPendingNewer: false,
+    );
 
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
