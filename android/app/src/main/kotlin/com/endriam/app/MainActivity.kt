@@ -24,6 +24,14 @@ class MainActivity : FlutterFragmentActivity() {
         const val KEY_WIDGET_STREAK = "widget_streak"
     }
 
+    private fun hasInstallPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -76,7 +84,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "getAppVersionAndAbi" -> {
                         try {
                             val pkgInfo = packageManager.getPackageInfo(packageName, 0)
-                            val versionName = pkgInfo.versionName ?: "3.1.0"
+                            val versionName = pkgInfo.versionName ?: "3.2.1"
                             val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                                 pkgInfo.longVersionCode
                             } else {
@@ -95,6 +103,25 @@ class MainActivity : FlutterFragmentActivity() {
                             result.error("VERSION_ERR", e.message, null)
                         }
                     }
+                    "canInstallPackages" -> {
+                        result.success(hasInstallPermission())
+                    }
+                    "openInstallPermissionSettings" -> {
+                        runOnUiThread {
+                            try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    val permIntent = Intent(
+                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:$packageName")
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    startActivity(permIntent)
+                                }
+                                result.success(true)
+                            } catch (e: Exception) {
+                                result.error("PERM_ERR", e.message, null)
+                            }
+                        }
+                    }
                     "installApk" -> {
                         val path = call.argument<String>("filePath")
                         if (path.isNullOrBlank()) {
@@ -108,14 +135,14 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                         runOnUiThread {
                             try {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                                    !packageManager.canRequestPackageInstalls()
-                                ) {
-                                    val permIntent = Intent(
-                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                        Uri.parse("package:$packageName")
-                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    startActivity(permIntent)
+                                if (!hasInstallPermission()) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                        val permIntent = Intent(
+                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:$packageName")
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        startActivity(permIntent)
+                                    }
                                     result.success("needs_permission")
                                     return@runOnUiThread
                                 }

@@ -11,25 +11,66 @@ class AppUpdateCard extends StatefulWidget {
   State<AppUpdateCard> createState() => _AppUpdateCardState();
 }
 
-class _AppUpdateCardState extends State<AppUpdateCard> {
+class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserver {
   DeviceAppInfo? _info;
   UpdateCheckResult? _result;
+  PendingApkUpdate? _pendingApk;
   bool _checking = false;
   bool _downloading = false;
+  bool _waitingForInstallPermission = false;
+  bool _hasInstallPermission = true;
   double _progress = 0;
   String? _statusMessage;
-  String? _downloadedPath;
   bool _isError = false;
 
   @override
   void initState() {
     super.initState();
-    _loadDeviceInfo();
+    WidgetsBinding.instance.addObserver(this);
+    _loadInitialState();
   }
 
-  Future<void> _loadDeviceInfo() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _handleReturnFromSettings();
+    }
+  }
+
+  Future<void> _loadInitialState() async {
     final info = await widget.service.getDeviceAppInfo();
-    if (mounted) setState(() => _info = info);
+    final canInstall = await widget.service.canInstallPackages();
+    final pending = await widget.service.loadPendingVerifiedApk(info.versionName);
+    if (!mounted) return;
+    setState(() {
+      _info = info;
+      _hasInstallPermission = canInstall;
+      _pendingApk = pending;
+      if (pending != null) {
+        _statusMessage = 'Downloaded & verified (${pending.tag}). Tap Install Ready Update — no re-download needed.';
+      }
+    });
+  }
+
+  Future<void> _handleReturnFromSettings() async {
+    final canInstall = await widget.service.canInstallPackages();
+    if (!mounted) return;
+    setState(() => _hasInstallPermission = canInstall);
+
+    if (_waitingForInstallPermission && canInstall) {
+      _waitingForInstallPermission = false;
+      if (_pendingApk != null) {
+        await _triggerInstall(_pendingApk!.filePath);
+      } else if (_result != null && _result!.hasUpdate && _result!.apkAsset != null) {
+        await _downloadAndInstall();
+      }
+    }
   }
 
   Future<void> _check() async {
@@ -40,13 +81,23 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
     });
     try {
       final res = await widget.service.checkForUpdate();
+      final canInstall = await widget.service.canInstallPackages();
+      final pending = await widget.service.loadPendingVerifiedApk(res.currentVersion);
       if (!mounted) return;
       setState(() {
         _result = res;
+        _hasInstallPermission = canInstall;
+        _pendingApk = pending;
         _checking = false;
-        _statusMessage = res.hasUpdate
-            ? 'Update available: ${res.latestTag}'
-            : 'You are on the latest version (v${res.currentVersion}).';
+        if (!res.hasUpdate) {
+          _statusMessage = 'You are on the latest version (v${res.currentVersion}).';
+        } else if (pending != null && pending.tag == res.latestTag) {
+          _statusMessage = '${res.latestTag} is already downloaded and verified. Tap Install now.';
+        } else if (!canInstall) {
+          _statusMessage = 'Update ${res.latestTag} found. Allow "Install unknown apps" first so it installs smoothly.';
+        } else {
+          _statusMessage = 'Update available: ${res.latestTag}';
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -58,9 +109,34 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
     }
   }
 
+  Future<void> _requestPermissionFirst() async {
+    _waitingForInstallPermission = true;
+    setState(() {
+      _isError = false;
+      _statusMessage = 'Turn ON "Allow from this source", then come back to Endriam.';
+    });
+    await widget.service.openInstallPermissionSettings();
+  }
+
   Future<void> _downloadAndInstall() async {
-    final apk = _result?.apkAsset;
-    if (apk == null) return;
+    final res = _result;
+    final apk = res?.apkAsset;
+    if (res == null || apk == null) return;
+
+    // 1. Check install permission BEFORE downloading any bytes!
+    final canInstall = await widget.service.canInstallPackages();
+    if (!canInstall) {
+      if (mounted) setState(() => _hasInstallPermission = false);
+      await _requestPermissionFirst();
+      return;
+    }
+
+    // 2. If already downloaded and verified for this exact tag, install immediately!
+    if (_pendingApk != null && _pendingApk!.tag == res.latestTag) {
+      await _triggerInstall(_pendingApk!.filePath);
+      return;
+    }
+
     setState(() {
       _downloading = true;
       _isError = false;
@@ -69,8 +145,9 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
     });
     try {
       final path = await widget.service.downloadAndVerifyApk(
+        releaseTag: res.latestTag,
         apkAsset: apk,
-        checksumAsset: _result?.checksumAsset,
+        checksumAsset: res.checksumAsset,
         onProgress: (p, msg) {
           if (mounted) {
             setState(() {
@@ -80,9 +157,16 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
           }
         },
       );
+      final pending = await widget.service.loadPendingVerifiedApk(res.currentVersion);
       if (!mounted) return;
       setState(() {
-        _downloadedPath = path;
+        _pendingApk = pending ??
+            PendingApkUpdate(
+              tag: res.latestTag,
+              apkName: apk.name,
+              filePath: path,
+              sizeBytes: apk.sizeBytes,
+            );
         _downloading = false;
       });
       await _triggerInstall(path);
@@ -101,8 +185,10 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
       final outcome = await widget.service.installApk(path);
       if (!mounted) return;
       if (outcome == 'needs_permission') {
+        _waitingForInstallPermission = true;
         setState(() {
-          _statusMessage = 'Allow "Install unknown apps" for Endriam, then tap Install Again.';
+          _hasInstallPermission = false;
+          _statusMessage = 'Allow "Install unknown apps" for Endriam — your downloaded APK is saved, no re-download needed.';
         });
       } else {
         setState(() {
@@ -123,6 +209,19 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
     final ec = context.ec;
     final info = _info;
     final res = _result;
+    final pending = _pendingApk;
+    final hasReadyApk = pending != null && (res == null || !res.hasUpdate || pending.tag == res.latestTag);
+    final showUpdateAction = hasReadyApk || (res != null && res.hasUpdate && res.apkAsset != null);
+
+    String primaryActionLabel() {
+      if (hasReadyApk) {
+        return _hasInstallPermission ? 'Install ${pending.tag}' : 'Allow Install First';
+      }
+      if (!_hasInstallPermission) {
+        return 'Allow Install First';
+      }
+      return 'Download & Install';
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -225,7 +324,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
                   child: Text(_checking ? 'Checking...' : 'Check for Updates'),
                 ),
               ),
-              if (res != null && res.hasUpdate && res.apkAsset != null) ...[
+              if (showUpdateAction) ...[
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton(
@@ -233,13 +332,15 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
                     onPressed: _downloading
                         ? null
                         : () {
-                            if (_downloadedPath != null) {
-                              _triggerInstall(_downloadedPath!);
+                            if (!_hasInstallPermission) {
+                              _requestPermissionFirst();
+                            } else if (hasReadyApk) {
+                              _triggerInstall(pending.filePath);
                             } else {
                               _downloadAndInstall();
                             }
                           },
-                    child: Text(_downloadedPath != null ? 'Install Again' : 'Download & Install'),
+                    child: Text(primaryActionLabel()),
                   ),
                 ),
               ],

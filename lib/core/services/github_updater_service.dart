@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/calculators/app_update_calculator.dart';
 
 class DeviceAppInfo {
@@ -15,6 +16,41 @@ class DeviceAppInfo {
     required this.versionCode,
     required this.primaryAbi,
   });
+}
+
+class PendingApkUpdate {
+  final String tag;
+  final String apkName;
+  final String filePath;
+  final int sizeBytes;
+
+  const PendingApkUpdate({
+    required this.tag,
+    required this.apkName,
+    required this.filePath,
+    required this.sizeBytes,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'tag': tag,
+        'apkName': apkName,
+        'filePath': filePath,
+        'sizeBytes': sizeBytes,
+      };
+
+  static PendingApkUpdate? fromJson(Map<String, dynamic> map) {
+    final tag = (map['tag'] as String?) ?? '';
+    final apkName = (map['apkName'] as String?) ?? '';
+    final filePath = (map['filePath'] as String?) ?? '';
+    final sizeBytes = (map['sizeBytes'] as num?)?.toInt() ?? 0;
+    if (tag.isEmpty || filePath.isEmpty) return null;
+    return PendingApkUpdate(
+      tag: tag,
+      apkName: apkName,
+      filePath: filePath,
+      sizeBytes: sizeBytes,
+    );
+  }
 }
 
 class UpdateCheckResult {
@@ -40,13 +76,15 @@ class UpdateCheckResult {
 }
 
 /// Strictly user-initiated updater backed by GitHub public Releases API
-/// (`AshenNethsara/Endriam`). Zero background network calls.
+/// (`AshenNethsara/Endriam`). Checks install permission BEFORE downloading and
+/// caches verified APKs across Android process restarts so users never re-download.
 class GitHubUpdaterService {
   static const String repoOwner = 'AshenNethsara';
   static const String repoName = 'Endriam';
   static const String latestReleaseUrl =
       'https://api.github.com/repos/$repoOwner/$repoName/releases/latest';
   static const MethodChannel _channel = MethodChannel('com.endriam.app/updater');
+  static const String _pendingPrefKey = 'endriam_pending_apk_update_v1';
 
   const GitHubUpdaterService();
 
@@ -55,17 +93,70 @@ class GitHubUpdaterService {
       final res = await _channel.invokeMapMethod<String, dynamic>('getAppVersionAndAbi');
       if (res != null) {
         return DeviceAppInfo(
-          versionName: (res['versionName'] as String?) ?? '3.1.0',
-          versionCode: (res['versionCode'] as num?)?.toInt() ?? 31,
+          versionName: (res['versionName'] as String?) ?? '3.2.1',
+          versionCode: (res['versionCode'] as num?)?.toInt() ?? 33,
           primaryAbi: (res['primaryAbi'] as String?) ?? 'armeabi-v7a',
         );
       }
     } catch (_) {}
     return const DeviceAppInfo(
-      versionName: '3.1.0',
-      versionCode: 31,
+      versionName: '3.2.1',
+      versionCode: 33,
       primaryAbi: 'armeabi-v7a',
     );
+  }
+
+  Future<bool> canInstallPackages() async {
+    try {
+      final res = await _channel.invokeMethod<bool>('canInstallPackages');
+      return res ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> openInstallPermissionSettings() async {
+    try {
+      await _channel.invokeMethod<bool>('openInstallPermissionSettings');
+    } catch (_) {}
+  }
+
+  /// Returns an already-downloaded, SHA-256-verified APK still on disk if it is
+  /// newer than [currentVersion]; automatically cleans up stale/installed APKs.
+  Future<PendingApkUpdate?> loadPendingVerifiedApk(String currentVersion) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_pendingPrefKey);
+      if (raw == null || raw.isEmpty) return null;
+      final pending = PendingApkUpdate.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (pending == null) {
+        await prefs.remove(_pendingPrefKey);
+        return null;
+      }
+      final file = File(pending.filePath);
+      final isStillNewer = AppUpdateCalculator.isNewerVersion(pending.tag, currentVersion);
+      if (!isStillNewer || !await file.exists()) {
+        if (await file.exists()) {
+          await file.delete().catchError((_) => file);
+        }
+        await prefs.remove(_pendingPrefKey);
+        return null;
+      }
+      final len = await file.length();
+      if (pending.sizeBytes > 0 && len != pending.sizeBytes) {
+        await file.delete().catchError((_) => file);
+        await prefs.remove(_pendingPrefKey);
+        return null;
+      }
+      return pending;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _savePendingVerifiedApk(PendingApkUpdate pending) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pendingPrefKey, jsonEncode(pending.toJson()));
   }
 
   Future<UpdateCheckResult> checkForUpdate() async {
@@ -117,14 +208,29 @@ class GitHubUpdaterService {
   }
 
   /// Downloads [apkAsset] chunk-by-chunk directly to app cache (low RAM footprint),
-  /// verifies SHA-256 against [checksumAsset] when available, and returns local path.
+  /// verifies SHA-256 against [checksumAsset] when available, persists metadata so
+  /// Android process restarts never require re-downloading, and returns local path.
   Future<String> downloadAndVerifyApk({
+    required String releaseTag,
     required ReleaseAssetInfo apkAsset,
     ReleaseAssetInfo? checksumAsset,
     required void Function(double progress, String statusText) onProgress,
   }) async {
     final cacheDir = await getTemporaryDirectory();
-    final outFile = File('${cacheDir.path}/endriam_update.apk');
+    final safeTag = releaseTag.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final outFile = File('${cacheDir.path}/endriam_update_$safeTag.apk');
+
+    // Reuse already-verified file on disk if intact
+    final info = await getDeviceAppInfo();
+    final existing = await loadPendingVerifiedApk(info.versionName);
+    if (existing != null &&
+        existing.tag == releaseTag &&
+        existing.apkName == apkAsset.name &&
+        await File(existing.filePath).exists()) {
+      onProgress(1.0, 'Already downloaded and verified. Opening installer...');
+      return existing.filePath;
+    }
+
     if (await outFile.exists()) {
       await outFile.delete();
     }
@@ -177,6 +283,16 @@ class GitHubUpdaterService {
           }
         }
       }
+
+      final finalLen = await outFile.length();
+      await _savePendingVerifiedApk(
+        PendingApkUpdate(
+          tag: releaseTag,
+          apkName: apkAsset.name,
+          filePath: outFile.path,
+          sizeBytes: finalLen,
+        ),
+      );
 
       onProgress(1.0, 'Verified. Launching Android installer...');
       return outFile.path;
