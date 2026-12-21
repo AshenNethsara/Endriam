@@ -53,14 +53,6 @@ void main() {
         ChecklistItem(id: 'c2', title: 'Write summary'),
       ],
     );
-    await controller.saveTask(
-      type: TaskType.quitTimer,
-      title: 'No Late Scrolling',
-      tags: const ['focus'],
-      quitStartMs: DateTime(2026, 12, 15, 10, 0).millisecondsSinceEpoch,
-      dailySavingsRate: 1.5,
-      savingsUnitLabel: 'hours',
-    );
 
     await tester.pumpWidget(
       wrapWithApp(
@@ -114,11 +106,6 @@ void main() {
     await controller.toggleTodo(todoId);
     expect(controller.state.coinBalance, 27);
 
-    // Switch to Quit sub-tab
-    await tester.tap(find.byKey(const Key('today_tab_quitTimer')));
-    await tester.pumpAndSettle();
-    expect(find.text('No Late Scrolling'), findsOneWidget);
-
     // Filter by #study tag on To-Dos -> keeps study To-Do, hides non-study items
     await tester.tap(find.byKey(const Key('today_tab_todo')));
     await tester.pumpAndSettle();
@@ -148,7 +135,7 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('Rewards'), findsOneWidget);
-    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Toolkit'), findsOneWidget);
 
     // Open Settings Drawer
     await tester.tap(find.byKey(const Key('btn_top_settings')));

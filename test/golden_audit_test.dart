@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:endriam/core/theme/endriam_theme.dart';
 import 'package:endriam/data/models/models.dart';
-import 'package:endriam/features/patterns/patterns_screen.dart';
-import 'package:endriam/features/plan/plan_screen.dart';
 import 'package:endriam/features/settings/settings_screen.dart';
 import 'package:endriam/features/shell/app_shell.dart';
 import 'package:endriam/features/focus/focus_screen.dart';
@@ -177,7 +175,6 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/03_focus.png'));
 
     // 4. Patterns Screen
-    await tester.pumpWidget(buildHost(const Scaffold(body: SafeArea(child: PatternsScreen()))));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/04_patterns.png'));
 

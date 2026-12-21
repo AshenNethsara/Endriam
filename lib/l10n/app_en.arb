@@ -4,11 +4,11 @@
   "navToday": "Today",
   "navProgress": "Progress",
   "navRewards": "Rewards",
-  "navSupport": "Support",
+  "navSupport": "Toolkit",
   "navSettings": "Settings",
   "subtitleProgress": "Calendar, Stats & Risk Radar",
-  "subtitleRewards": "Coins, Shop & Companion",
-  "subtitleSupport": "SOS, Reasons & 1,591 Quotes",
+  "subtitleRewards": "Coins, Shop & Milestones",
+  "subtitleSupport": "Rescue tasks & wisdom quotes",
   "subtitleSettings": "Themes, Rules & Backups",
   "sectionHabits": "Habits",
   "sectionDailies": "Dailies",
@@ -35,7 +35,7 @@
     }
   },
   "todayEmptyTitle": "Your day is clear",
-  "todayEmptyBody": "Add a Habit, Daily, To-Do, or Quit Timer to begin.",
+  "todayEmptyBody": "Start small. Add a habit, a daily routine, or a quick to-do.",
   "sectionEmptyHint": "Nothing here yet",
   "fieldTitleLabel": "Title",
   "fieldTitleHint": "e.g., Read 15 minutes",
@@ -324,5 +324,8 @@
   "supportSubTabDoInstead": "Rescue Tasks & Quotes",
   "sosDescription": "60-second box breathing (4-4-4-4), then a calm Rescue Task.",
   "settingsRecoveryModeTitle": "Recovery Tools (Optional)",
-  "settingsRecoveryModeSubtitle": "Enable SOS breathing, Quit Timers, Morning Pledge, Evening Review, and Reasons"
+  "settingsRecoveryModeSubtitle": "Enable SOS breathing, Quit Timers, Morning Pledge, Evening Review, and Reasons",
+  "actionAddHabit": "Add Habit",
+  "actionAddDaily": "Add Daily",
+  "actionAddTodo": "Add To-Do"
 }

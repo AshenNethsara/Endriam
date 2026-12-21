@@ -33,10 +33,15 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     if (autoLoad) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> reload() async {
+    _hasManualUpdate = false;
+    await _load(force: true);
+  }
+
+  Future<void> _load({bool force = false}) async {
     try {
       final p = await SharedPreferences.getInstance();
-      if (_hasManualUpdate) return;
+      if (!force && _hasManualUpdate) return;
       final drillStr = p.getString('enabledDrills');
       Set<DrillType> drills = state.enabledDrills;
       if (drillStr != null && drillStr.isNotEmpty) {
@@ -56,15 +61,6 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         homeLayout: safeEnum(HomeLayoutMode.values, p.getInt('homeLayout'), HomeLayoutMode.bento),
         rankVibe: safeEnum(RankVibe.values, p.getInt('rankVibe'), RankVibe.zen),
         badgeStyle: safeEnum(BadgeVisualStyle.values, p.getInt('badgeStyle'), BadgeVisualStyle.engraved),
-        companionTreeStyle: (() {
-          final byName = p.getString('companionTreeStyleName');
-          if (byName != null) {
-            for (final v in CompanionTreeStyle.values) {
-              if (v.name == byName) return v;
-            }
-          }
-          return safeEnum(CompanionTreeStyle.values, p.getInt('companionTreeStyle'), CompanionTreeStyle.flatModern);
-        })(),
         rewardMode: safeEnum(RewardMode.values, p.getInt('rewardMode'), RewardMode.milestone),
         shopMode: safeEnum(ShopMode.values, p.getInt('shopMode'), ShopMode.realLife),
         missedRule: safeEnum(MissedDayRule.values, p.getInt('missedRule'), MissedDayRule.grace),
@@ -99,8 +95,6 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       await p.setInt('homeLayout', next.homeLayout.index);
       await p.setInt('rankVibe', next.rankVibe.index);
       await p.setInt('badgeStyle', next.badgeStyle.index);
-      await p.setString('companionTreeStyleName', next.companionTreeStyle.name);
-      await p.setInt('companionTreeStyle', next.companionTreeStyle.index);
       await p.setInt('rewardMode', next.rewardMode.index);
       await p.setInt('shopMode', next.shopMode.index);
       await p.setInt('missedRule', next.missedRule.index);
@@ -470,6 +464,8 @@ class BookmarkedQuotesNotifier extends StateNotifier<Set<String>> {
   BookmarkedQuotesNotifier() : super(const {}) {
     _load();
   }
+
+  Future<void> reload() => _load();
 
   Future<void> _load() async {
     try {

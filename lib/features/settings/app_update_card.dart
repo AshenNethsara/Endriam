@@ -53,7 +53,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
       _hasInstallPermission = canInstall;
       _pendingApk = pending;
       if (pending != null) {
-        _statusMessage = 'Downloaded & verified (${pending.tag}). Tap Install Ready Update — no re-download needed.';
+        _statusMessage = 'Downloaded & verified (${pending.apkName}). Tap Install Ready Update.';
       }
     });
   }
@@ -82,7 +82,10 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     try {
       final res = await widget.service.checkForUpdate();
       final canInstall = await widget.service.canInstallPackages();
-      final pending = await widget.service.loadPendingVerifiedApk(res.currentVersion);
+      final pending = await widget.service.loadPendingVerifiedApk(
+        res.currentVersion,
+        expectedApkName: res.apkAsset?.name,
+      );
       if (!mounted) return;
       setState(() {
         _result = res;
@@ -91,12 +94,14 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
         _checking = false;
         if (!res.hasUpdate) {
           _statusMessage = 'You are on the latest version (v${res.currentVersion}).';
-        } else if (pending != null && pending.tag == res.latestTag) {
-          _statusMessage = '${res.latestTag} is already downloaded and verified. Tap Install now.';
+        } else if (pending != null &&
+            pending.tag == res.latestTag &&
+            (res.apkAsset == null || pending.apkName == res.apkAsset!.name)) {
+          _statusMessage = '${res.latestTag} (${pending.apkName}) is already verified. Tap Install now.';
         } else if (!canInstall) {
-          _statusMessage = 'Update ${res.latestTag} found. Allow "Install unknown apps" first so it installs smoothly.';
+          _statusMessage = 'Update ${res.latestTag} found. Allow "Install unknown apps" first.';
         } else {
-          _statusMessage = 'Update available: ${res.latestTag}';
+          _statusMessage = 'Update available: ${res.latestTag} (${res.apkAsset?.name ?? res.primaryAbi})';
         }
       });
     } catch (e) {
@@ -123,7 +128,6 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     final apk = res?.apkAsset;
     if (res == null || apk == null) return;
 
-    // 1. Check install permission BEFORE downloading any bytes!
     final canInstall = await widget.service.canInstallPackages();
     if (!canInstall) {
       if (mounted) setState(() => _hasInstallPermission = false);
@@ -131,8 +135,9 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
       return;
     }
 
-    // 2. If already downloaded and verified for this exact tag, install immediately!
-    if (_pendingApk != null && _pendingApk!.tag == res.latestTag) {
+    if (_pendingApk != null &&
+        _pendingApk!.tag == res.latestTag &&
+        _pendingApk!.apkName == apk.name) {
       await _triggerInstall(_pendingApk!.filePath);
       return;
     }
@@ -141,7 +146,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
       _downloading = true;
       _isError = false;
       _progress = 0;
-      _statusMessage = 'Starting download...';
+      _statusMessage = 'Starting download (${apk.name})...';
     });
     try {
       final path = await widget.service.downloadAndVerifyApk(
@@ -157,7 +162,10 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           }
         },
       );
-      final pending = await widget.service.loadPendingVerifiedApk(res.currentVersion);
+      final pending = await widget.service.loadPendingVerifiedApk(
+        res.currentVersion,
+        expectedApkName: apk.name,
+      );
       if (!mounted) return;
       setState(() {
         _pendingApk = pending ??
@@ -188,7 +196,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
         _waitingForInstallPermission = true;
         setState(() {
           _hasInstallPermission = false;
-          _statusMessage = 'Allow "Install unknown apps" for Endriam — your downloaded APK is saved, no re-download needed.';
+          _statusMessage = 'Allow "Install unknown apps" for Endriam — your downloaded APK is saved.';
         });
       } else {
         setState(() {
@@ -210,7 +218,11 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     final info = _info;
     final res = _result;
     final pending = _pendingApk;
-    final hasReadyApk = pending != null && (res == null || !res.hasUpdate || pending.tag == res.latestTag);
+    final hasReadyApk = pending != null &&
+        (res == null ||
+            !res.hasUpdate ||
+            (pending.tag == res.latestTag &&
+                (res.apkAsset == null || pending.apkName == res.apkAsset!.name)));
     final showUpdateAction = hasReadyApk || (res != null && res.hasUpdate && res.apkAsset != null);
 
     String primaryActionLabel() {
@@ -258,7 +270,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           ),
           const SizedBox(height: 6),
           Text(
-            'Checks official AshenNethsara/Endriam releases only when you tap below. Automatically picks the smallest APK for your device and verifies SHA-256.',
+            'Checks official AshenNethsara/Endriam releases on demand, selects the matching CPU architecture APK (arm64-v8a / armeabi-v7a), and verifies SHA-256 before installing.',
             style: TextStyle(fontSize: 12, color: ec.textMuted, height: 1.35),
           ),
           if (_statusMessage != null) ...[
@@ -300,6 +312,11 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
                   Text(
                     '${res.releaseTitle} (${AppUpdateCalculator.formatMegabytes(res.apkAsset!.sizeBytes)})',
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Package: ${res.apkAsset!.name}',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: ec.accent),
                   ),
                   if (res.releaseNotes.isNotEmpty) ...[
                     const SizedBox(height: 4),

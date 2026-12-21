@@ -7,9 +7,8 @@ import '../../core/widgets/endriam_emblems.dart';
 import '../../core/widgets/endriam_icons.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/app_providers.dart';
-import '../../state/v3_recovery_controller.dart';
-import '../support/sos_breathing_sheet.dart';
-import '../support/v3_support_screen.dart';
+import '../../state/v3_task_controller.dart';
+import '../focus/focus_screen.dart';
 import '../progress/v3_progress_screen.dart';
 import '../rewards/v3_rewards_screen.dart';
 import '../settings/settings_screen.dart';
@@ -26,16 +25,16 @@ class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   DateTime? _lastBackPress;
 
-  // v3.0 4-Tab Architecture:
-  // 0: Today    -> V3TodayScreen (Habits, Dailies, To-Dos, Quit Timers)
-  // 1: Progress -> PatternsScreen (24h Risk Radar + Heatmap; expanded in Phase 5)
-  // 2: Rewards  -> PlanScreen (Custom Reward Shop; dedicated Rewards + Avatar in Phase 3)
-  // 3: Support  -> FocusScreen (Do-Instead + 1,591 Bilingual Quotes; SOS + Reasons in Phase 4)
+  // 4-Tab Architecture:
+  // 0: Today    -> V3TodayScreen (Habits, Dailies, To-Dos)
+  // 1: Progress -> V3ProgressScreen (Auto-Status Calendar, 4-Week Heatmap, Stats, Savings)
+  // 2: Rewards  -> V3RewardsScreen (Coins, Custom Shop, Streak Milestones, Activity)
+  // 3: Toolkit  -> FocusScreen (Rescue Tasks + 1,591 Bilingual Quotes)
   static const _screens = [
     V3TodayScreen(),
     V3ProgressScreen(),
     V3RewardsScreen(),
-    V3SupportScreen(),
+    FocusScreen(),
   ];
 
   void _handleBack() {
@@ -76,7 +75,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final l10n = AppLocalizations.of(context);
     final idx = ref.watch(activeTabProvider);
     final settingsOpen = ref.watch(settingsOpenProvider);
-    final recoveryEnabled = ref.watch(v3RecoveryControllerProvider.select((s) => s.recoveryEnabled));
+    final coinBalance = ref.watch(v3TaskControllerProvider.select((s) => s.coinBalance));
     final dateStr = DateFormat('EEE, MMM d').format(DateTime.now());
 
     final (title, subtitle) = settingsOpen
@@ -96,7 +95,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       child: Scaffold(
         key: _scaffoldKey,
         backgroundColor: ec.bg,
-
         appBar: AppBar(
           backgroundColor: ec.bg,
           surfaceTintColor: Colors.transparent,
@@ -137,30 +135,41 @@ class _AppShellState extends ConsumerState<AppShell> {
             ],
           ),
           actions: [
-            if (recoveryEnabled)
+            if (idx == 0)
               Center(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
-                    key: const Key('btn_top_sos'),
+                    key: const Key('top_coins_pill'),
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => showSosBreathingSheet(context, ref),
+                    onTap: () => ref.read(activeTabProvider.notifier).state = 2,
                     child: Container(
                       height: 38,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
                         color: ec.accentSoft,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ec.accent),
+                        border: Border.all(color: ec.accent.withValues(alpha: 0.55)),
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        l10n.sosButtonLabel,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: ec.accent,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.monetization_on_outlined,
+                            size: 16,
+                            color: ec.accent,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '$coinBalance',
+                            key: const Key('today_coins_chip'),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: ec.accent,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -253,7 +262,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                   _NavItem(
                     key: const Key('nav_support'),
-                    glyph: LucideGlyph.shieldCheck,
+                    glyph: LucideGlyph.zap,
                     label: l10n.navSupport,
                     active: idx == 3,
                     onTap: () => ref.read(activeTabProvider.notifier).state = 3,

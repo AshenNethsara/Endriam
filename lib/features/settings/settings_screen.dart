@@ -4,14 +4,12 @@ import '../../core/gamification/level_engine.dart';
 import '../../core/services/gist_sync_service.dart';
 import '../../core/services/google_drive_sync_service.dart';
 import '../../core/theme/endriam_theme.dart';
-import '../../core/widgets/companion_avatar.dart';
 import '../../core/widgets/endriam_emblems.dart';
 import '../../core/widgets/endriam_icons.dart';
 import '../../core/widgets/endriam_snackbar.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/models.dart';
 import '../../domain/calculators/savings_calculator.dart';
-import '../../domain/entities/v3_entities.dart';
 import '../../state/app_providers.dart';
 import '../../state/v3_recovery_controller.dart';
 import '../../state/v3_task_controller.dart';
@@ -374,7 +372,7 @@ class SettingsScreen extends ConsumerWidget {
                                   statusMsg = 'Uploading to Google Drive...';
                                 });
                                 try {
-                                  final snap = await AppDatabase.instance.exportSnapshot();
+                                  final snap = await ref.read(backupRepositoryProvider).exportFullSnapshot();
                                   driveState = await GoogleDriveSyncService.instance.backupSnapshot(snap);
                                   setModalState(() => statusMsg = 'Backed up to Google Drive (${driveState.lastSync})!');
                                 } catch (e) {
@@ -489,7 +487,7 @@ class SettingsScreen extends ConsumerWidget {
                                   statusMsg = 'Uploading backup...';
                                 });
                                 try {
-                                  final snap = await AppDatabase.instance.exportSnapshot();
+                                  final snap = await ref.read(backupRepositoryProvider).exportFullSnapshot();
                                   cfg = await GistSyncService.instance
                                       .backupSnapshot(snap, overrideToken: tokCtrl.text);
                                   setModalState(() => statusMsg = 'Backed up to Secret Gist (${cfg.lastSync})!');
@@ -549,10 +547,17 @@ class SettingsScreen extends ConsumerWidget {
     final taskCtrl = ref.read(v3TaskControllerProvider.notifier);
     final chaptersAsync = ref.watch(guideChaptersProvider);
 
-    Widget chipGroup<T>(String title, List<(T, String)> opts, T current, ValueChanged<T> onSelect) {
+    Widget chipGroup<T>(
+      String title,
+      String description,
+      List<(T, String, String)> opts,
+      T current,
+      ValueChanged<T> onSelect,
+    ) {
+      final activeOpt = opts.where((o) => o.$1 == current).firstOrNull;
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(11),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: ec.surface,
           borderRadius: BorderRadius.circular(14),
@@ -561,7 +566,9 @@ class SettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ec.textPrimary)),
+            Text(title, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ec.textPrimary)),
+            const SizedBox(height: 2),
+            Text(description, style: TextStyle(fontSize: 11, color: ec.textMuted, height: 1.3)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -589,12 +596,27 @@ class SettingsScreen extends ConsumerWidget {
                 );
               }).toList(),
             ),
+            if (activeOpt != null && activeOpt.$3.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(
+                  color: ec.surfaceSoft,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${activeOpt.$2}: ${activeOpt.$3}',
+                  style: TextStyle(fontSize: 10.5, color: ec.textMuted, height: 1.3),
+                ),
+              ),
+            ],
           ],
         ),
       );
     }
 
-    Widget toggleRow(String label, bool val, ValueChanged<bool> onChanged) {
+    Widget toggleRow(String label, String description, bool val, ValueChanged<bool> onChanged) {
       return InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => onChanged(!val),
@@ -607,11 +629,19 @@ class SettingsScreen extends ConsumerWidget {
             border: Border.all(color: ec.border),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ec.textPrimary)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ec.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(description, style: TextStyle(fontSize: 10.5, color: ec.textMuted, height: 1.3)),
+                  ],
+                ),
               ),
+              const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
@@ -641,78 +671,6 @@ class SettingsScreen extends ConsumerWidget {
         Text('Every toggle updates Endriam instantly & saves offline',
             style: TextStyle(fontSize: 10.5, color: ec.textMuted)),
         const SizedBox(height: 10),
-
-        // 0A. COMPANION TREE STYLE (Moved from Rewards)
-        Container(
-          key: const Key('settings_tree_style_card'),
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: ec.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: ec.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Companion Tree Style',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: ec.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Choose the vector tree style shown in Rewards',
-                          style: TextStyle(fontSize: 11, color: ec.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  CompanionAvatar(
-                    stage: AvatarStage.strongTree,
-                    style: s.companionTreeStyle,
-                    size: 64,
-                    accentColor: ec.accent,
-                    surfaceColor: ec.surface,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final entry in const [
-                    (CompanionTreeStyle.flatModern, 'Flat'),
-                    (CompanionTreeStyle.lineArt, 'Line Art'),
-                    (CompanionTreeStyle.lowPoly, 'Low-Poly'),
-                  ])
-                    ChoiceChip(
-                      key: Key('tree_style_${entry.$1.name}'),
-                      label: Text(entry.$2),
-                      selected: s.companionTreeStyle == entry.$1,
-                      onSelected: (_) {
-                        notifier.update(s.copyWith(companionTreeStyle: entry.$1));
-                        showEndriamSnackBar(
-                          context,
-                          'Companion tree style set to ${entry.$2}.',
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
 
         // 0B. MULTI-UNIT SAVINGS CALCULATOR (Moved from Progress)
         Container(
@@ -1064,50 +1022,55 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
 
-        // 3. SELECTOR RULES
+        // 3. SELECTOR RULES (every option & sub-option described)
         chipGroup<AppThemePreset>(
           'App Theme',
+          'Changes the color palette and OLED contrast across every screen.',
           const [
-            (AppThemePreset.obsidian, 'Obsidian OLED'),
-            (AppThemePreset.porcelain, 'Porcelain Light'),
-            (AppThemePreset.sage, 'Sage Calm'),
-            (AppThemePreset.materialYou, 'Material You'),
+            (AppThemePreset.obsidian, 'Obsidian OLED', 'True-black background tuned for OLED battery savings and low night glare.'),
+            (AppThemePreset.porcelain, 'Porcelain Light', 'Bright, crisp daylight surface with dark ink typography.'),
+            (AppThemePreset.sage, 'Sage Calm', 'Soft muted green tones designed to reduce visual fatigue.'),
+            (AppThemePreset.materialYou, 'Material You', 'Adapts accent colors dynamically to your Android wallpaper.'),
           ],
           s.themePreset,
           (v) => notifier.update(s.copyWith(themePreset: v)),
         ),
         chipGroup<HomeLayoutMode>(
           'Home Layout',
+          'Controls information density on overview cards.',
           const [
-            (HomeLayoutMode.bento, 'Hybrid Calm Bento'),
-            (HomeLayoutMode.telemetry, 'Neuro-Telemetry'),
+            (HomeLayoutMode.bento, 'Hybrid Calm Bento', 'Balanced cards with generous breathing room for daily focus.'),
+            (HomeLayoutMode.telemetry, 'Neuro-Telemetry', 'Compact metric-first cards for quick quantitative scanning.'),
           ],
           s.homeLayout,
           (v) => notifier.update(s.copyWith(homeLayout: v)),
         ),
         chipGroup<RankVibe>(
           'Rank Vibe',
+          'Sets the naming theme for your progression ranks and titles.',
           const [
-            (RankVibe.zen, 'Zen / Stoic'),
-            (RankVibe.neuro, 'Neuro-Focus'),
-            (RankVibe.scholar, 'Scholar'),
+            (RankVibe.zen, 'Zen / Stoic', 'Calm, grounded rank titles inspired by mindfulness and stoicism.'),
+            (RankVibe.neuro, 'Neuro-Focus', 'Performance and cognitive-training rank nomenclature.'),
+            (RankVibe.scholar, 'Scholar', 'Academic mastery titles focused on steady learning.'),
           ],
           s.rankVibe,
           (v) => notifier.update(s.copyWith(rankVibe: v)),
         ),
         chipGroup<BadgeVisualStyle>(
           'Badge Visual Style',
+          'Customizes how mastery badges and tier emblems are rendered.',
           const [
-            (BadgeVisualStyle.foil, 'Metallic Foil'),
-            (BadgeVisualStyle.enamel, '3D Enamel'),
-            (BadgeVisualStyle.flat, 'Crisp Duotone'),
-            (BadgeVisualStyle.engraved, 'Engraved Coin'),
+            (BadgeVisualStyle.foil, 'Metallic Foil', 'Diagonal metallic sheen with a fine rim border.'),
+            (BadgeVisualStyle.enamel, '3D Enamel', 'Raised glossy pin with gradient depth, specular highlight, and drop shadow.'),
+            (BadgeVisualStyle.flat, 'Crisp Duotone', 'Minimal flat borderless disc with a clean high-contrast vector icon.'),
+            (BadgeVisualStyle.engraved, 'Engraved Coin', 'Medallion disc with an outer rim and dashed inner coin ring.'),
           ],
           s.badgeStyle,
           (v) => notifier.update(s.copyWith(badgeStyle: v)),
         ),
         // Live Badge Preview Strip
         Container(
+          key: const Key('live_badge_preview_strip'),
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
@@ -1121,13 +1084,13 @@ class SettingsScreen extends ConsumerWidget {
               Text('Live Badge Preview', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ec.textMuted)),
               Row(
                 children: [
-                  MasteryBadgeWidget(glyph: LucideGlyph.shieldCheck, color: ec.badgeEmerald, tooltip: '14d Shield', unlocked: true, size: 32, style: s.badgeStyle),
+                  MasteryBadgeWidget(glyph: LucideGlyph.shieldCheck, color: ec.badgeEmerald, tooltip: '14d Shield', unlocked: true, size: 34, style: s.badgeStyle),
                   const SizedBox(width: 8),
-                  MasteryBadgeWidget(glyph: LucideGlyph.target, color: ec.badgeSapphire, tooltip: 'Laser Eye', unlocked: true, size: 32, style: s.badgeStyle),
+                  MasteryBadgeWidget(glyph: LucideGlyph.target, color: ec.badgeSapphire, tooltip: 'Laser Eye', unlocked: true, size: 34, style: s.badgeStyle),
                   const SizedBox(width: 8),
-                  MasteryBadgeWidget(glyph: LucideGlyph.zap, color: ec.badgeAmber, tooltip: 'Iron Brake', unlocked: true, size: 32, style: s.badgeStyle),
+                  MasteryBadgeWidget(glyph: LucideGlyph.zap, color: ec.badgeAmber, tooltip: 'Iron Brake', unlocked: true, size: 34, style: s.badgeStyle),
                   const SizedBox(width: 8),
-                  MasteryBadgeWidget(glyph: LucideGlyph.flame, color: ec.badgeCoral, tooltip: 'Red Slayer', unlocked: true, size: 32, style: s.badgeStyle),
+                  MasteryBadgeWidget(glyph: LucideGlyph.flame, color: ec.badgeCoral, tooltip: 'Red Slayer', unlocked: true, size: 34, style: s.badgeStyle),
                 ],
               ),
             ],
@@ -1135,92 +1098,134 @@ class SettingsScreen extends ConsumerWidget {
         ),
         chipGroup<RewardMode>(
           'Reward Mode',
+          'Determines how bonus rewards are paced as you complete tasks.',
           const [
-            (RewardMode.predictable, 'Predictable'),
-            (RewardMode.milestone, 'Milestone (Def)'),
-            (RewardMode.drops, 'Random Drops'),
+            (RewardMode.predictable, 'Predictable', 'Consistent fixed reward for every completed action.'),
+            (RewardMode.milestone, 'Milestone (Def)', 'Unlocks larger coin bonuses at 1d, 3d, 7d, 14d, 30d, 90d, and 1y streaks.'),
+            (RewardMode.drops, 'Random Drops', 'Occasional surprise bonus drops on completions.'),
           ],
           s.rewardMode,
           (v) => notifier.update(s.copyWith(rewardMode: v)),
         ),
         chipGroup<ShopMode>(
           'Coins & Shop',
+          'Choose how you want to spend coins earned from consistency.',
           const [
-            (ShopMode.xpOnly, 'XP Only'),
-            (ShopMode.inApp, 'In-App Unlocks'),
-            (ShopMode.realLife, 'Real-Life Shop'),
+            (ShopMode.xpOnly, 'XP Only', 'Focus purely on progress metrics without spending coins.'),
+            (ShopMode.inApp, 'In-App Unlocks', 'Use coins toward personal milestones and in-app goals.'),
+            (ShopMode.realLife, 'Real-Life Shop', 'Redeem coins for your own custom real-world treats in Rewards.'),
           ],
           s.shopMode,
           (v) => notifier.update(s.copyWith(shopMode: v)),
         ),
         chipGroup<MissedDayRule>(
           'Missed Day Rule',
+          'Sets how missing a scheduled Daily affects your momentum.',
           const [
-            (MissedDayRule.grace, 'Never-Miss-Twice'),
-            (MissedDayRule.finch, 'Gentle (Finch)'),
-            (MissedDayRule.hp, 'HP Damage'),
+            (MissedDayRule.grace, 'Never-Miss-Twice', 'A single missed day grants grace; avoid missing two days in a row.'),
+            (MissedDayRule.finch, 'Gentle (Finch)', 'Zero harsh penalties—encourages calm return the next day.'),
+            (MissedDayRule.hp, 'HP Damage', 'Applies stricter penalty tracking when scheduled dailies are skipped.'),
           ],
           s.missedRule,
           (v) => notifier.update(s.copyWith(missedRule: v)),
         ),
-        chipGroup<SlipRule>(
-          'Slip Logging Rule',
-          const [
-            (SlipRule.awareness, '+10 Awareness XP'),
-            (SlipRule.reset, 'Reset + Grace'),
-            (SlipRule.hp, 'HP Cost'),
-          ],
-          s.slipRule,
-          (v) => notifier.update(s.copyWith(slipRule: v)),
-        ),
         chipGroup<PlanStructureMode>(
           'Plan Structure',
+          'Defines how tasks are grouped in your planning workflow.',
           const [
-            (PlanStructureMode.standard, 'Habits | Goals'),
-            (PlanStructureMode.withTodos, '+ Quick To-Dos'),
-            (PlanStructureMode.habitica, 'Habitica 3-Type'),
+            (PlanStructureMode.standard, 'Habits | Goals', 'Classic split between recurring habits and long-term goals.'),
+            (PlanStructureMode.withTodos, '+ Quick To-Dos', 'Adds one-off checklists alongside your recurring routines.'),
+            (PlanStructureMode.habitica, 'Habitica 3-Type', 'Separates Habits (+/-), scheduled Dailies, and one-time To-Dos.'),
           ],
           s.planStructure,
           (v) => notifier.update(s.copyWith(planStructure: v)),
         ),
         chipGroup<HeatmapStyle>(
           'Heatmap Visual Style',
+          'Changes how your 4-Week Consistency Heatmap renders in Progress.',
           const [
-            (HeatmapStyle.grid, 'Grid'),
-            (HeatmapStyle.dotMatrix, 'Dot Matrix'),
-            (HeatmapStyle.intensityBars, 'Intensity Bars'),
-            (HeatmapStyle.thermalWarm, 'Thermal Warm'),
+            (HeatmapStyle.grid, 'Grid', 'Numbered square cells shaded by daily completion intensity.'),
+            (HeatmapStyle.dotMatrix, 'Dot Matrix', 'Scalable circular dots that grow larger on stronger days.'),
+            (HeatmapStyle.intensityBars, 'Intensity Bars', 'Vertical mini bar-chart columns inside each day cell.'),
+            (HeatmapStyle.thermalWarm, 'Thermal Warm', 'Amber-to-coral heat gradient highlighting peak streaks.'),
           ],
           s.heatmapStyle,
           (v) => notifier.update(s.copyWith(heatmapStyle: v)),
         ),
         chipGroup<QuotePersistMode>(
           'Quote Persistence (On Reopen)',
+          'Controls which quote appears when you reopen Toolkit Quotes.',
           const [
-            (QuotePersistMode.dailyReset, 'Daily Reset'),
-            (QuotePersistMode.alwaysFresh, 'Always Fresh'),
-            (QuotePersistMode.pinLastViewed, 'Pin Last Viewed'),
+            (QuotePersistMode.dailyReset, 'Daily Reset', 'Shows one steady quote per day and refreshes automatically at midnight.'),
+            (QuotePersistMode.alwaysFresh, 'Always Fresh', 'Picks a new quote every time you open the quotes reader.'),
+            (QuotePersistMode.pinLastViewed, 'Pin Last Viewed', 'Keeps the last quote you read pinned until you press Next.'),
           ],
           s.quotePersist,
           (v) => notifier.update(s.copyWith(quotePersist: v)),
         ),
 
         const SizedBox(height: 4),
-        // 4. ALL 9 TOGGLES
-        toggleRow('Weekly Solo Quests', s.weeklyQuests, (v) => notifier.update(s.copyWith(weeklyQuests: v))),
-        toggleRow('Pause / Rest Mode', s.restMode, (v) => notifier.update(s.copyWith(restMode: v))),
-        toggleRow('Red-Task +50% Anti-Procrastination', s.redTaskEnabled, (v) => notifier.update(s.copyWith(redTaskEnabled: v))),
-        toggleRow('4-Week Consistency Heatmap', s.showHeatmap, (v) => notifier.update(s.copyWith(showHeatmap: v))),
-        toggleRow('Daily 208 Wisdom Quotes', s.showQuotes, (v) => notifier.update(s.copyWith(showQuotes: v))),
-        toggleRow('Calm Sound Effects', s.soundEnabled, (v) => notifier.update(s.copyWith(soundEnabled: v))),
-        toggleRow('Haptic Feedback', s.hapticsEnabled, (v) => notifier.update(s.copyWith(hapticsEnabled: v))),
-        toggleRow('Pre-Risk Shield Alerts (-30m)', s.preRiskNotif, (v) => notifier.update(s.copyWith(preRiskNotif: v))),
-        toggleRow('Daily Habit Reminders', s.habitNotif, (v) => notifier.update(s.copyWith(habitNotif: v))),
+        // 4. BEHAVIOR TOGGLES (each with concise description)
+        toggleRow(
+          'Weekly Solo Quests',
+          'Enables weekly self-challenge targets to keep routines engaging.',
+          s.weeklyQuests,
+          (v) => notifier.update(s.copyWith(weeklyQuests: v)),
+        ),
+        toggleRow(
+          'Pause / Rest Mode',
+          'Freezes streak and daily-miss penalties while you rest or travel.',
+          s.restMode,
+          (v) => notifier.update(s.copyWith(restMode: v)),
+        ),
+        toggleRow(
+          'Red-Task +50% Anti-Procrastination',
+          'Awards +50% bonus XP when you finally complete an overdue task.',
+          s.redTaskEnabled,
+          (v) => notifier.update(s.copyWith(redTaskEnabled: v)),
+        ),
+        toggleRow(
+          '4-Week Consistency Heatmap',
+          'Shows or hides the 28-day consistency heatmap card on the Progress tab.',
+          s.showHeatmap,
+          (v) => notifier.update(s.copyWith(showHeatmap: v)),
+        ),
+        toggleRow(
+          'Wisdom Quotes',
+          'Enables curated English & Sinhala wisdom quotes inside Toolkit.',
+          s.showQuotes,
+          (v) => notifier.update(s.copyWith(showQuotes: v)),
+        ),
+        toggleRow(
+          'Calm Sound Effects',
+          'Plays subtle, non-intrusive audio feedback on task completions.',
+          s.soundEnabled,
+          (v) => notifier.update(s.copyWith(soundEnabled: v)),
+        ),
+        toggleRow(
+          'Haptic Feedback',
+          'Triggers light tactile vibration when logging habits or claiming rewards.',
+          s.hapticsEnabled,
+          (v) => notifier.update(s.copyWith(hapticsEnabled: v)),
+        ),
+        toggleRow(
+          'Daily Habit Reminders',
+          'Allows local offline notifications for tasks with a reminder time set.',
+          s.habitNotif,
+          (v) => notifier.update(s.copyWith(habitNotif: v)),
+        ),
 
         const SizedBox(height: 8),
         const V3SecuritySettingsCard(),
 
         // 5. CLOUD SYNC + OFFLINE JSON BACKUP
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            'Backup & Restore (Includes all tasks, logs, coins, bookmarks, and app settings; PIN stays device-local).',
+            style: TextStyle(fontSize: 11, color: ec.textMuted, height: 1.3),
+          ),
+        ),
         Row(
           children: [
             Expanded(
@@ -1291,6 +1296,8 @@ class SettingsScreen extends ConsumerWidget {
                   await ref.read(endriamProvider.notifier).reloadAll();
                   await ref.read(v3TaskControllerProvider.notifier).load();
                   await ref.read(v3RecoveryControllerProvider.notifier).load();
+                  await ref.read(settingsProvider.notifier).reload();
+                  await ref.read(bookmarkedQuotesProvider.notifier).reload();
                   if (context.mounted) {
                     showEndriamSnackBar(
                       context,
@@ -1320,7 +1327,7 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Endriam',
-              applicationVersion: '3.4.3',
+              applicationVersion: '3.5.0',
               applicationLegalese: 'GNU GPL v3.0 · Phosphor Icons & Fluent 3D Illustrations (MIT License)',
             ),
             child: Text(

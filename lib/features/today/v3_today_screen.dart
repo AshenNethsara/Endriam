@@ -4,11 +4,8 @@ import 'package:uuid/uuid.dart';
 import '../../core/theme/endriam_theme.dart';
 import '../../core/widgets/endriam_icons.dart';
 import '../../core/widgets/endriam_snackbar.dart';
-import '../../domain/calculators/savings_calculator.dart';
-import '../../domain/calculators/streak_calculator.dart';
 import '../../domain/entities/v3_entities.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../state/v3_recovery_controller.dart';
 import '../../state/v3_task_controller.dart';
 
 class V3TodayScreen extends ConsumerStatefulWidget {
@@ -28,24 +25,16 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
     final taskState = ref.watch(v3TaskControllerProvider);
     final controller = ref.read(v3TaskControllerProvider.notifier);
     final todayKey = controller.todayKey;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
 
     final habits = taskState.habits;
     final dailies = taskState.dailiesDueOn(todayKey);
     final todos = taskState.todos;
-    final recoveryEnabled = ref.watch(v3RecoveryControllerProvider.select((s) => s.recoveryEnabled));
-    final quitTimers = recoveryEnabled ? taskState.quitTimers : const <EndriamTask>[];
     final completedDailies = dailies.where((d) => taskState.isDailyCompletedOn(d.id, todayKey)).length;
-
-    if (!recoveryEnabled && _activeTab == TaskType.quitTimer) {
-      _activeTab = TaskType.habit;
-    }
 
     final tabs = <(TaskType, String, int)>[
       (TaskType.habit, l10n.sectionHabits, habits.length),
       (TaskType.daily, l10n.sectionDailies, dailies.length),
       (TaskType.todo, l10n.sectionTodos, todos.length),
-      if (recoveryEnabled) (TaskType.quitTimer, l10n.sectionQuitTimers, quitTimers.length),
     ];
 
     Widget buildCurrentTabContent() {
@@ -55,7 +44,7 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
             return _TodayEmptyCard(
               title: l10n.todayEmptyTitle,
               body: l10n.todayEmptyBody,
-              ctaLabel: l10n.actionAddTask,
+              ctaLabel: _addCtaLabel(l10n, TaskType.habit),
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.habit),
             );
           }
@@ -87,7 +76,7 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
             return _TodayEmptyCard(
               title: l10n.sectionDailies,
               body: l10n.sectionEmptyHint,
-              ctaLabel: l10n.actionAddTask,
+              ctaLabel: _addCtaLabel(l10n, TaskType.daily),
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.daily),
             );
           }
@@ -117,7 +106,7 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
             return _TodayEmptyCard(
               title: l10n.sectionTodos,
               body: l10n.sectionEmptyHint,
-              ctaLabel: l10n.actionAddTask,
+              ctaLabel: _addCtaLabel(l10n, TaskType.todo),
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.todo),
             );
           }
@@ -140,26 +129,6 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
                 ),
             ],
           );
-        case TaskType.quitTimer:
-          if (quitTimers.isEmpty) {
-            return _TodayEmptyCard(
-              title: l10n.sectionQuitTimers,
-              body: l10n.sectionEmptyHint,
-              ctaLabel: l10n.actionAddTask,
-              onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.quitTimer),
-            );
-          }
-          return Column(
-            children: [
-              for (final qt in quitTimers)
-                _QuitTimerCard(
-                  task: qt,
-                  summary: taskState.quitSummaryFor(qt, nowMs),
-                  onLogEvent: () => _showQuitEventDialog(context, ref, qt),
-                  onEdit: () => showV3TaskEditorSheet(context, ref, existing: qt),
-                ),
-            ],
-          );
       }
     }
 
@@ -172,7 +141,7 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
         onPressed: () => showV3TaskEditorSheet(context, ref, initialType: _activeTab),
         icon: EndriamIcon(LucideGlyph.plus, size: 18, color: ec.bg),
         label: Text(
-          l10n.actionAddTask,
+          _addCtaLabel(l10n, _activeTab),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -187,11 +156,6 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _PillChip(
-                      key: const Key('today_coins_chip'),
-                      label: '${l10n.coinsLabel}: ${taskState.coinBalance}',
-                      highlighted: true,
-                    ),
                     _PillChip(
                       key: const Key('today_dailies_chip'),
                       label: l10n.todayDailiesSummary(completedDailies, dailies.length),
@@ -293,72 +257,11 @@ class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
     }
   }
 
-  Future<void> _showQuitEventDialog(BuildContext context, WidgetRef ref, EndriamTask task) async {
-    final l10n = AppLocalizations.of(context);
-    final ec = context.ec;
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: ec.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                task.title,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ec.textPrimary),
-              ),
-              const SizedBox(height: 14),
-              ListTile(
-                key: const Key('btn_minor_lapse'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.minorLapseTitle,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: ec.textPrimary),
-                ),
-                subtitle: Text(l10n.minorLapseBody, style: TextStyle(fontSize: 12, color: ec.textMuted)),
-                onTap: () async {
-                  await ref.read(v3TaskControllerProvider.notifier).logQuitEvent(
-                        task.id,
-                        fullReset: false,
-                      );
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                },
-              ),
-              Divider(color: ec.border),
-              ListTile(
-                key: const Key('btn_full_reset'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  l10n.fullResetTitle,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: ec.textPrimary),
-                ),
-                subtitle: Text(l10n.fullResetBody, style: TextStyle(fontSize: 12, color: ec.textMuted)),
-                onTap: () async {
-                  await ref.read(v3TaskControllerProvider.notifier).logQuitEvent(
-                        task.id,
-                        fullReset: true,
-                      );
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _PillChip extends StatelessWidget {
   final String label;
-  final bool highlighted;
-  const _PillChip({super.key, required this.label, this.highlighted = false});
+  const _PillChip({super.key, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -366,16 +269,16 @@ class _PillChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: highlighted ? ec.accentSoft : ec.surfaceSoft,
+        color: ec.surfaceSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: highlighted ? ec.accent : ec.border),
+        border: Border.all(color: ec.border),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: highlighted ? ec.accent : ec.textPrimary,
+          fontWeight: FontWeight.w600,
+          color: ec.textMuted,
         ),
       ),
     );
@@ -718,87 +621,17 @@ class _TodoCard extends StatelessWidget {
   }
 }
 
-class _QuitTimerCard extends StatelessWidget {
-  final EndriamTask task;
-  final QuitProgressSummary summary;
-  final VoidCallback onLogEvent;
-  final VoidCallback onEdit;
+String _addCtaLabel(AppLocalizations l10n, TaskType type) => switch (type) {
+      TaskType.habit => l10n.actionAddHabit,
+      TaskType.daily => l10n.actionAddDaily,
+      TaskType.todo => l10n.actionAddTodo,
+    };
 
-  const _QuitTimerCard({
-    required this.task,
-    required this.summary,
-    required this.onLogEvent,
-    required this.onEdit,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ec = context.ec;
-    final l10n = AppLocalizations.of(context);
-    final d = summary.currentElapsed;
-    final elapsedText = '${d.inDays}d ${d.inHours % 24}h ${d.inMinutes % 60}m';
-    final savings = task.dailySavingsRate > 0
-        ? SavingsCalculator.calculate(
-            elapsed: d,
-            dailyRate: task.dailySavingsRate,
-            unitLabel: task.savingsUnitLabel,
-          )
-        : null;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ec.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ec.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: onEdit,
-                  child: Text(
-                    task.title,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: ec.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-              TextButton(
-                key: Key('quit_event_${task.id}'),
-                onPressed: onLogEvent,
-                child: Text(l10n.actionLogEvent, style: TextStyle(fontSize: 12, color: ec.accent)),
-              ),
-            ],
-          ),
-          Text(
-            elapsedText,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: ec.accent,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            [
-              l10n.lifetimeCleanDays(summary.lifetimeCleanDays),
-              if (savings != null) savings.formatAmount(savings.totalSaved),
-            ].join('  •  '),
-            style: TextStyle(fontSize: 12, color: ec.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}
+String _typeBadgeLabel(AppLocalizations l10n, TaskType type) => switch (type) {
+      TaskType.habit => l10n.sectionHabits,
+      TaskType.daily => l10n.sectionDailies,
+      TaskType.todo => l10n.sectionTodos,
+    };
 
 /// Modal sheet to create or edit any of the 4 v3.0 task types.
 Future<void> showV3TaskEditorSheet(
@@ -841,8 +674,6 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
   late TextEditingController _dueCtrl;
   late TextEditingController _intervalCtrl;
   late TextEditingController _checklistInputCtrl;
-  late TextEditingController _savingsRateCtrl;
-  late TextEditingController _savingsUnitCtrl;
 
   late HabitPolarity _polarity;
   late ScheduleType _scheduleType;
@@ -861,10 +692,6 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
     _dueCtrl = TextEditingController(text: e?.dueDateKey ?? '');
     _intervalCtrl = TextEditingController(text: '${e?.schedule.intervalDays ?? 2}');
     _checklistInputCtrl = TextEditingController();
-    _savingsRateCtrl = TextEditingController(
-      text: (e != null && e.dailySavingsRate > 0) ? '${e.dailySavingsRate}' : '',
-    );
-    _savingsUnitCtrl = TextEditingController(text: e?.savingsUnitLabel ?? '');
     _polarity = e?.polarity ?? HabitPolarity.positive;
     _scheduleType = e?.schedule.type ?? ScheduleType.daily;
     _weekdays = Set<int>.from(e?.schedule.weekdays ?? const {1, 2, 3, 4, 5, 6, 7});
@@ -880,8 +707,6 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
     _dueCtrl.dispose();
     _intervalCtrl.dispose();
     _checklistInputCtrl.dispose();
-    _savingsRateCtrl.dispose();
-    _savingsUnitCtrl.dispose();
     super.dispose();
   }
 
@@ -930,8 +755,6 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
       checklist: _checklist,
       dueDateKey: _dueCtrl.text,
       reminderTime: _reminderTime,
-      dailySavingsRate: double.tryParse(_savingsRateCtrl.text.trim()) ?? 0.0,
-      savingsUnitLabel: _savingsUnitCtrl.text,
     );
 
     if (mounted) Navigator.of(context).pop();
@@ -953,8 +776,22 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
             Row(
               children: [
                 Text(
-                  widget.existing == null ? l10n.actionAddTask : l10n.actionEditTask,
+                  widget.existing == null ? _addCtaLabel(l10n, _type) : l10n.actionEditTask,
+                  key: const Key('task_editor_title'),
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  key: const Key('task_editor_locked_type'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: ec.accentSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _typeBadgeLabel(l10n, _type),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: ec.accent),
+                  ),
                 ),
                 const Spacer(),
                 if (widget.existing != null)
@@ -970,35 +807,23 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
             ),
             const SizedBox(height: 12),
 
-            // Task Type selector (disabled when editing existing)
-            if (widget.existing == null) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final entry in [
-                    (TaskType.habit, l10n.sectionHabits),
-                    (TaskType.daily, l10n.sectionDailies),
-                    (TaskType.todo, l10n.sectionTodos),
-                    (TaskType.quitTimer, l10n.sectionQuitTimers),
-                  ])
-                    ChoiceChip(
-                      key: Key('type_chip_${entry.$1.name}'),
-                      label: Text(entry.$2),
-                      selected: _type == entry.$1,
-                      onSelected: (_) => setState(() => _type = entry.$1),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-
             TextField(
               key: const Key('field_task_title'),
               controller: _titleCtrl,
               decoration: InputDecoration(
                 labelText: l10n.fieldTitleLabel,
                 hintText: l10n.fieldTitleHint,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('field_task_notes'),
+              controller: _notesCtrl,
+              maxLines: 2,
+              minLines: 1,
+              decoration: InputDecoration(
+                labelText: l10n.fieldNotesLabel,
+                hintText: 'Optional context or reminder note',
               ),
             ),
             const SizedBox(height: 10),
@@ -1203,19 +1028,6 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
                 ),
             ],
 
-            if (_type == TaskType.quitTimer) ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _savingsRateCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: l10n.fieldSavingsRate),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _savingsUnitCtrl,
-                decoration: InputDecoration(labelText: l10n.fieldSavingsUnit),
-              ),
-            ],
 
             const SizedBox(height: 12),
             Row(

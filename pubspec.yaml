@@ -1,7 +1,7 @@
 name: endriam
-description: Endriam — 100% Free, Offline-First Habit, Discipline & Recovery Android App.
+description: Endriam — 100% Free, Offline-First Habit & Discipline Android App.
 publish_to: 'none'
-version: 3.4.3+39
+version: 3.5.0+40
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -44,9 +44,6 @@ flutter:
     - assets/data/sparks_204.json
     - assets/data/guide_chapters.json
     - assets/icons/endriam_logo.svg
-    - assets/companion/flat_modern/
-    - assets/companion/line_art/
-    - assets/companion/low_poly/
   fonts:
     - family: PlusJakartaSans
       fonts:

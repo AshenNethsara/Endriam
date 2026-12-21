@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:endriam/core/theme/endriam_theme.dart';
-import 'package:endriam/core/widgets/companion_avatar.dart';
-import 'package:endriam/data/models/models.dart';
 import 'package:endriam/domain/entities/v3_entities.dart';
 import 'package:endriam/features/shell/app_shell.dart';
 import 'package:endriam/features/rewards/v3_rewards_screen.dart';
 import 'package:endriam/l10n/generated/app_localizations.dart';
+import 'package:endriam/state/app_providers.dart';
 import 'package:endriam/state/v3_recovery_controller.dart';
 import 'package:endriam/state/v3_task_controller.dart';
 import 'package:flutter/material.dart';
@@ -66,36 +65,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Black-Box End-to-End Functional & Narrow-Screen Visual Audit', () {
-    testWidgets('All 15 CompanionAvatar assets (3 styles x 5 stages) load and render cleanly',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: EndriamTheme.build(AppThemePreset.obsidian),
-          home: Scaffold(
-            body: Column(
-              children: [
-                for (final style in CompanionTreeStyle.values)
-                  Row(
-                    children: [
-                      for (final stage in AvatarStage.values)
-                        CompanionAvatar(
-                          stage: stage,
-                          style: style,
-                          size: 64,
-                          accentColor: const Color(0xFF72B896),
-                          surfaceColor: const Color(0xFF151A22),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('companion_avatar_image')), findsNWidgets(15));
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets('Black-box v3.4.2 Locked Milestone tap feedback & zero overflow at 360dp',
         (tester) async {
@@ -120,6 +89,7 @@ void main() {
           overrides: [
             v3TaskControllerProvider.overrideWith((ref) => taskCtrl),
             v3RecoveryControllerProvider.overrideWith((ref) => recCtrl),
+              endriamProvider.overrideWith((ref) => EndriamNotifier(ref, useDb: false)),
           ],
           child: MaterialApp(
             theme: EndriamTheme.build(AppThemePreset.obsidian),
@@ -158,6 +128,7 @@ void main() {
           overrides: [
             v3TaskControllerProvider.overrideWith((ref) => taskCtrl),
             v3RecoveryControllerProvider.overrideWith((ref) => recCtrl),
+              endriamProvider.overrideWith((ref) => EndriamNotifier(ref, useDb: false)),
           ],
           child: MaterialApp(
             theme: EndriamTheme.build(AppThemePreset.obsidian),
@@ -259,6 +230,7 @@ void main() {
             overrides: [
               v3TaskControllerProvider.overrideWith((ref) => taskCtrl),
               v3RecoveryControllerProvider.overrideWith((ref) => recCtrl),
+              endriamProvider.overrideWith((ref) => EndriamNotifier(ref, useDb: false)),
             ],
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -286,7 +258,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // 4. Support (scrolled so crystal-clear Evening Review is front and center)
-      await tester.tap(find.text('Support'));
+      await tester.tap(find.text('Toolkit'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, -320));
       await _captureBoundary(tester, boundaryKey, 'docs/screenshots/04_support.png');

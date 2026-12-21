@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:endriam/core/services/google_drive_sync_service.dart';
 import 'package:endriam/core/theme/endriam_theme.dart';
 import 'package:endriam/data/models/models.dart';
-import 'package:endriam/features/patterns/patterns_screen.dart';
 import 'package:endriam/features/plan/plan_screen.dart';
 import 'package:endriam/features/settings/settings_screen.dart';
 import 'package:endriam/features/shell/app_shell.dart';
@@ -390,33 +389,6 @@ void main() {
       expect(find.textContaining('Dailies'), findsWidgets);
     });
 
-    testWidgets('PatternsScreen renders Risk Radar & all 4 Heatmap styles without overflow', (tester) async {
-      final container = ProviderContainer(
-        overrides: [
-          endriamProvider.overrideWith(
-            (ref) => EndriamNotifier(ref, initialState: _richSeedState(), useDb: false),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      for (final style in HeatmapStyle.values) {
-        await container.read(settingsProvider.notifier).update(
-              AppSettings(heatmapStyle: style),
-            );
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              theme: EndriamTheme.build(AppThemePreset.obsidian),
-              home: const Scaffold(body: PatternsScreen()),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Log Slip'), findsOneWidget);
-      }
-    });
 
     testWidgets('SettingsScreen shows Practice Guide & EN/SI Font Size Sliders', (tester) async {
       final rawGuide = await tester.runAsync(() => rootBundle.loadString('assets/data/guide_chapters.json')) ?? '[]';
@@ -483,7 +455,7 @@ void main() {
       expect(find.text('Today'), findsOneWidget);
       expect(find.text('Progress'), findsOneWidget);
       expect(find.text('Rewards'), findsOneWidget);
-      expect(find.text('Support'), findsOneWidget);
+      expect(find.text('Toolkit'), findsOneWidget);
     });
 
     testWidgets('MinimalSplashGate renders OLED Minimal Splash & fades to child', (tester) async {

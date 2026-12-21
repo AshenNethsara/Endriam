@@ -42,21 +42,60 @@ class AppUpdateCalculator {
     return false;
   }
 
-  /// Picks the smallest matching APK for [primaryAbi] (`arm64-v8a`, `armeabi-v7a`),
-  /// falling back to `universal` and then any `.apk` asset.
+  /// Normalizes OEM / JVM ABI strings (e.g. `aarch64`, `arm64`, `arm64_v8a`)
+  /// into canonical Android ABI tokens (`arm64-v8a`, `armeabi-v7a`, `x86_64`).
+  static String normalizeAbi(String rawAbi) {
+    final lower = rawAbi.trim().toLowerCase().replaceAll('_', '-');
+    if (lower.contains('arm64') || lower.contains('aarch64') || lower == 'v8a') {
+      return 'arm64-v8a';
+    }
+    if (lower.contains('armeabi-v7a') || lower.contains('armv7') || lower == 'v7a') {
+      return 'armeabi-v7a';
+    }
+    if (lower.contains('x86-64') || lower.contains('amd64')) {
+      return 'x86_64';
+    }
+    return lower;
+  }
+
+  /// Picks the smallest matching split-ABI APK for the device.
+  /// Prioritizes `arm64-v8a` on 64-bit devices, then any exact supported ABI,
+  /// and only falls back to `universal` if no split-ABI match exists.
   static ReleaseAssetInfo? selectBestApkAsset(
     List<ReleaseAssetInfo> assets,
-    String primaryAbi,
-  ) {
+    String primaryAbi, {
+    List<String> supportedAbis = const [],
+  }) {
     final apks = assets.where((a) => a.name.toLowerCase().endsWith('.apk')).toList();
     if (apks.isEmpty) return null;
 
-    final abiLower = primaryAbi.toLowerCase();
-    for (final a in apks) {
-      if (a.name.toLowerCase().contains(abiLower)) return a;
+    final candidateAbis = <String>[];
+    void addNormalized(String raw) {
+      final norm = normalizeAbi(raw);
+      if (norm.isNotEmpty && !candidateAbis.contains(norm)) {
+        candidateAbis.add(norm);
+      }
     }
-    // 64-bit ARM devices can also run armeabi-v7a if arm64-v8a is absent,
-    // but prefer universal before falling back.
+
+    // Always prefer 64-bit arm64-v8a first if present anywhere in supportedAbis or primaryAbi
+    final allRaw = [primaryAbi, ...supportedAbis];
+    for (final raw in allRaw) {
+      if (normalizeAbi(raw) == 'arm64-v8a') {
+        addNormalized(raw);
+      }
+    }
+    for (final raw in allRaw) {
+      addNormalized(raw);
+    }
+
+    for (final abi in candidateAbis) {
+      for (final a in apks) {
+        final nameLower = a.name.toLowerCase().replaceAll('_', '-');
+        if (nameLower.contains(abi)) return a;
+      }
+    }
+
+    // Only fall back to universal if no matching split-ABI APK exists in release
     for (final a in apks) {
       if (a.name.toLowerCase().contains('universal')) return a;
     }

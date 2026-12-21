@@ -11,11 +11,13 @@ class DeviceAppInfo {
   final String versionName;
   final int versionCode;
   final String primaryAbi;
+  final List<String> supportedAbis;
 
   const DeviceAppInfo({
     required this.versionName,
     required this.versionCode,
     required this.primaryAbi,
+    this.supportedAbis = const [],
   });
 }
 
@@ -78,8 +80,8 @@ class UpdateCheckResult {
 
 /// Strictly user-initiated updater backed by GitHub public Releases API
 /// (`AshenNethsara/Endriam`). Checks install permission BEFORE downloading,
-/// caches verified APKs across Android process restarts, and automatically
-/// deletes leftover cached APKs once installed.
+/// picks the exact split-ABI APK (`arm64-v8a` on 64-bit, `armeabi-v7a` on 32-bit),
+/// verifies ZIP integrity + SHA-256, and cleans up leftover APKs after install.
 class GitHubUpdaterService {
   static const String repoOwner = 'AshenNethsara';
   static const String repoName = 'Endriam';
@@ -94,24 +96,39 @@ class GitHubUpdaterService {
   /// updater APK files in app cache.
   static bool isManagedUpdaterApkName(String fileName) {
     final lower = fileName.toLowerCase();
-    return lower.startsWith('endriam_update') && lower.endsWith('.apk');
+    return lower.startsWith('endriam_update') &&
+        (lower.endsWith('.apk') || lower.endsWith('.apk.part'));
   }
 
   Future<DeviceAppInfo> getDeviceAppInfo() async {
     try {
       final res = await _channel.invokeMapMethod<String, dynamic>('getAppVersionAndAbi');
       if (res != null) {
+        final rawSupported = (res['supportedAbis'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const <String>[];
+        final raw64 = (res['supported64BitAbis'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const <String>[];
+        final combinedAbis = <String>[...raw64, ...rawSupported];
+        final rawPrimary = (res['primaryAbi'] as String?) ??
+            (combinedAbis.isNotEmpty ? combinedAbis.first : 'armeabi-v7a');
+        final normalizedPrimary = AppUpdateCalculator.normalizeAbi(rawPrimary);
         return DeviceAppInfo(
-          versionName: (res['versionName'] as String?) ?? '3.3.0',
-          versionCode: (res['versionCode'] as num?)?.toInt() ?? 35,
-          primaryAbi: (res['primaryAbi'] as String?) ?? 'armeabi-v7a',
+          versionName: (res['versionName'] as String?) ?? '3.5.0',
+          versionCode: (res['versionCode'] as num?)?.toInt() ?? 40,
+          primaryAbi: normalizedPrimary,
+          supportedAbis: combinedAbis,
         );
       }
     } catch (_) {}
     return const DeviceAppInfo(
-      versionName: '3.3.0',
-      versionCode: 35,
-      primaryAbi: 'armeabi-v7a',
+      versionName: '3.5.0',
+      versionCode: 40,
+      primaryAbi: 'arm64-v8a',
+      supportedAbis: ['arm64-v8a', 'armeabi-v7a'],
     );
   }
 
@@ -130,9 +147,31 @@ class GitHubUpdaterService {
     } catch (_) {}
   }
 
+  /// Verifies that [file] begins with the ZIP/APK local file header `PK\x03\x04`.
+  static Future<bool> hasValidApkHeader(File file) async {
+    try {
+      final raf = await file.open();
+      try {
+        final header = await raf.read(4);
+        return header.length == 4 &&
+            header[0] == 0x50 &&
+            header[1] == 0x4B &&
+            header[2] == 0x03 &&
+            header[3] == 0x04;
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Returns an already-downloaded, SHA-256-verified APK still on disk if it is
-  /// newer than [currentVersion]; automatically cleans up stale/installed APKs.
-  Future<PendingApkUpdate?> loadPendingVerifiedApk(String currentVersion) async {
+  /// newer than [currentVersion] (and optionally matches [expectedApkName]).
+  Future<PendingApkUpdate?> loadPendingVerifiedApk(
+    String currentVersion, {
+    String? expectedApkName,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_pendingPrefKey);
@@ -144,7 +183,10 @@ class GitHubUpdaterService {
       }
       final file = File(pending.filePath);
       final isStillNewer = AppUpdateCalculator.isNewerVersion(pending.tag, currentVersion);
-      if (!isStillNewer || !await file.exists()) {
+      final abiMismatch = expectedApkName != null &&
+          expectedApkName.isNotEmpty &&
+          pending.apkName != expectedApkName;
+      if (!isStillNewer || abiMismatch || !await file.exists()) {
         if (await file.exists()) {
           await file.delete().catchError((_) => file);
         }
@@ -163,11 +205,8 @@ class GitHubUpdaterService {
     }
   }
 
-  /// Sweeps app cache for leftover `endriam_update*.apk` files (including legacy
-  /// `endriam_update.apk` and already-installed APKs) and deletes them to free
-  /// storage on low-end devices. When [keepPendingNewer] is true, preserves only
-  /// an intact verified APK that is still strictly newer than [currentVersion].
-  /// Returns the number of deleted APK files.
+  /// Sweeps app cache for leftover `endriam_update*.apk` files (including `.part`
+  /// and legacy `endriam_update.apk`) and deletes them to free storage.
   Future<int> cleanupLeftoverApks({
     Directory? cacheDirOverride,
     String? currentVersionOverride,
@@ -241,7 +280,11 @@ class GitHubUpdaterService {
           .where((a) => a.name.isNotEmpty && a.downloadUrl.isNotEmpty)
           .toList();
 
-      final bestApk = AppUpdateCalculator.selectBestApkAsset(assets, info.primaryAbi);
+      final bestApk = AppUpdateCalculator.selectBestApkAsset(
+        assets,
+        info.primaryAbi,
+        supportedAbis: info.supportedAbis,
+      );
       final checksums = AppUpdateCalculator.findChecksumAsset(assets);
       final hasUpdate = tag.isNotEmpty && AppUpdateCalculator.isNewerVersion(tag, info.versionName);
 
@@ -260,9 +303,9 @@ class GitHubUpdaterService {
     }
   }
 
-  /// Downloads [apkAsset] chunk-by-chunk directly to app cache (low RAM footprint),
-  /// verifies SHA-256 against [checksumAsset] when available, persists metadata so
-  /// Android process restarts never require re-downloading, and returns local path.
+  /// Downloads [apkAsset] chunk-by-chunk to a `.part` file with periodic flushing
+  /// (prevents RAM spikes on 2GB devices), validates ZIP magic bytes + SHA-256,
+  /// atomically renames to `.apk`, and caches metadata for restart resilience.
   Future<String> downloadAndVerifyApk({
     required String releaseTag,
     required ReleaseAssetInfo apkAsset,
@@ -271,11 +314,18 @@ class GitHubUpdaterService {
   }) async {
     final cacheDir = await getTemporaryDirectory();
     final safeTag = releaseTag.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final outFile = File('${cacheDir.path}/endriam_update_$safeTag.apk');
+    final safeAbi = apkAsset.name.toLowerCase().contains('arm64')
+        ? 'arm64'
+        : (apkAsset.name.toLowerCase().contains('armeabi') ? 'armv7' : 'univ');
+    final outFile = File('${cacheDir.path}/endriam_update_${safeTag}_$safeAbi.apk');
+    final partFile = File('${outFile.path}.part');
 
-    // Reuse already-verified file on disk if intact
+    // Reuse already-verified file on disk ONLY if tag AND exact apkName match
     final info = await getDeviceAppInfo();
-    final existing = await loadPendingVerifiedApk(info.versionName);
+    final existing = await loadPendingVerifiedApk(
+      info.versionName,
+      expectedApkName: apkAsset.name,
+    );
     if (existing != null &&
         existing.tag == releaseTag &&
         existing.apkName == apkAsset.name &&
@@ -284,7 +334,7 @@ class GitHubUpdaterService {
       return existing.filePath;
     }
 
-    // Clear any older leftover APKs before streaming the new one to save storage
+    // Clear any older or mismatched-ABI APKs before streaming the new one
     await cleanupLeftoverApks(
       cacheDirOverride: cacheDir,
       currentVersionOverride: info.versionName,
@@ -303,11 +353,18 @@ class GitHubUpdaterService {
 
       final total = resp.contentLength > 0 ? resp.contentLength : apkAsset.sizeBytes;
       int received = 0;
-      final sink = outFile.openWrite();
+      int sinceFlush = 0;
+      final sink = partFile.openWrite();
       try {
         await for (final chunk in resp) {
           sink.add(chunk);
           received += chunk.length;
+          sinceFlush += chunk.length;
+          // Flush every 512 KB to avoid heap buffering / OOM on low-RAM phones
+          if (sinceFlush >= 512 * 1024) {
+            await sink.flush();
+            sinceFlush = 0;
+          }
           if (total > 0) {
             final pct = (received / total).clamp(0.0, 0.99);
             onProgress(
@@ -321,24 +378,38 @@ class GitHubUpdaterService {
         await sink.close();
       }
 
+      if (!await hasValidApkHeader(partFile)) {
+        await partFile.delete().catchError((_) => partFile);
+        throw const FormatException('Downloaded file is not a valid Android APK.');
+      }
+
       if (checksumAsset != null) {
         onProgress(0.99, 'Verifying SHA-256 checksum...');
         final sumReq = await client.getUrl(Uri.parse(checksumAsset.downloadUrl));
         sumReq.headers.set(HttpHeaders.userAgentHeader, 'Endriam-Android-Updater');
         final sumResp = await sumReq.close().timeout(const Duration(seconds: 15));
-        if (sumResp.statusCode == 200) {
-          final sumText = await utf8.decoder.bind(sumResp).join();
-          final sums = AppUpdateCalculator.parseSha256Sums(sumText);
-          final expected = sums[apkAsset.name];
-          if (expected != null) {
-            final actualDigest = await sha256.bind(outFile.openRead()).first;
-            if (actualDigest.toString().toLowerCase() != expected) {
-              await outFile.delete();
-              throw const FormatException('SHA-256 checksum mismatch. Download aborted for safety.');
-            }
-          }
+        if (sumResp.statusCode != 200) {
+          await partFile.delete().catchError((_) => partFile);
+          throw HttpException('Could not fetch SHA256SUMS.txt (HTTP ${sumResp.statusCode}).');
+        }
+        final sumText = await utf8.decoder.bind(sumResp).join();
+        final sums = AppUpdateCalculator.parseSha256Sums(sumText);
+        final expected = sums[apkAsset.name];
+        if (expected == null) {
+          await partFile.delete().catchError((_) => partFile);
+          throw FormatException('Checksum entry missing for ${apkAsset.name}.');
+        }
+        final actualDigest = await sha256.bind(partFile.openRead()).first;
+        if (actualDigest.toString().toLowerCase() != expected) {
+          await partFile.delete().catchError((_) => partFile);
+          throw const FormatException('SHA-256 checksum mismatch. Download aborted for safety.');
         }
       }
+
+      if (await outFile.exists()) {
+        await outFile.delete().catchError((_) => outFile);
+      }
+      await partFile.rename(outFile.path);
 
       final finalLen = await outFile.length();
       await _savePendingVerifiedApk(

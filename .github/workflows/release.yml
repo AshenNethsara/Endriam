@@ -42,7 +42,7 @@ jobs:
         run: flutter gen-l10n
 
       - name: Run automated tests
-        run: flutter test test/v3_calculators_test.dart test/v4_migration_test.dart test/v3_today_screen_test.dart test/v3_rewards_screen_test.dart test/v3_support_screen_test.dart test/v3_insights_and_security_test.dart test/v3_backup_restore_test.dart test/level_engine_test.dart test/parity_input_audit_test.dart test/quotes_shuffle_test.dart
+        run: flutter test test/v3_calculators_test.dart test/v4_migration_test.dart test/v3_today_screen_test.dart test/v3_rewards_screen_test.dart test/v3_support_screen_test.dart test/v3_insights_and_security_test.dart test/v3_backup_restore_test.dart test/level_engine_test.dart test/parity_input_audit_test.dart test/quotes_shuffle_test.dart test/v3_app_updater_test.dart test/v350_se_pyramid_test.dart
 
       - name: Resolve release tag
         id: meta

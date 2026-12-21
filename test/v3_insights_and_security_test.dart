@@ -6,6 +6,7 @@ import 'package:endriam/features/progress/v3_progress_screen.dart';
 import 'package:endriam/features/security/app_lock_gate.dart';
 import 'package:endriam/l10n/generated/app_localizations.dart';
 import 'package:endriam/state/v3_recovery_controller.dart';
+import 'package:endriam/state/v3_task_controller.dart';
 import 'package:endriam/state/v3_security_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,11 +134,17 @@ void main() {
       clock: () => now,
       initialState: const V3RecoveryState(),
     );
+    final taskCtrl = V3TaskController(
+      useDb: false,
+      clock: () => now,
+      initialState: const V3TaskState(),
+    );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           v3RecoveryControllerProvider.overrideWith((ref) => recCtrl),
+          v3TaskControllerProvider.overrideWith((ref) => taskCtrl),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -150,24 +157,29 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Friendly empty state & sparse note shown on empty data (no noise)
-    expect(find.byKey(const Key('insights_empty_card')), findsOneWidget);
-    expect(find.byKey(const Key('simple_stats_sparse_note')), findsOneWidget);
+    expect(find.byKey(const Key('progress_empty_card')), findsOneWidget);
+    expect(find.byKey(const Key('dot_calendar_card')), findsOneWidget);
 
-    // 2. Tap today on the Monthly Dot Calendar -> mark Clean
+    // 2. Log a Today positive habit -> Calendar automatically classifies today as Clean
+    await taskCtrl.saveTask(type: TaskType.habit, title: 'Morning Run', polarity: HabitPolarity.positive);
+    await taskCtrl.tapHabit(taskCtrl.state.habits.first.id, positive: true);
+    await tester.pumpAndSettle();
+
+    // Tap today on the Monthly Dot Calendar -> opens informative Day Breakdown sheet (no 3-button override)
     final todayTile = find.byKey(Key('cal_day_$todayKey'));
     await tester.ensureVisible(todayTile);
     await tester.tap(todayTile);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('dot_calendar_edit_sheet')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('btn_cal_set_clean')));
+    expect(find.byKey(const Key('dot_calendar_day_breakdown_sheet')), findsOneWidget);
+    expect(find.byKey(const Key('btn_cal_set_clean')), findsNothing);
+    expect(find.text('Morning Run'), findsOneWidget);
+    Navigator.of(tester.element(find.byKey(const Key('dot_calendar_day_breakdown_sheet')))).pop();
     await tester.pumpAndSettle();
 
-    expect(recCtrl.state.reviewForDate(todayKey)?.outcome, ReviewOutcome.clean);
     await tester.drag(find.byType(ListView).first, const Offset(0, 500));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('card_clean_streak')), findsOneWidget);
-    expect(find.byKey(const Key('card_clean_ratio')), findsOneWidget);
+    expect(find.byKey(const Key('simple_stats_card')), findsOneWidget);
+    expect(find.byKey(const Key('progress_sparse_banner')), findsOneWidget);
 
     // 3. Multi-Unit Savings Summary renders formatted totals when items exist (configured in Settings)
     await recCtrl.saveSavingsUnit(unitLabel: 'hours', dailyRate: 1.5);

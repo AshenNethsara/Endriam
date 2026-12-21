@@ -1,9 +1,11 @@
 package com.endriam.app
 
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -83,23 +85,37 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "getAppVersionAndAbi" -> {
                         try {
-                            val pkgInfo = packageManager.getPackageInfo(packageName, 0)
-                            val versionName = pkgInfo.versionName ?: "3.2.1"
+                            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                packageManager.getPackageInfo(
+                                    packageName,
+                                    PackageManager.PackageInfoFlags.of(0)
+                                )
+                            } else {
+                                @Suppress("DEPRECATION")
+                                packageManager.getPackageInfo(packageName, 0)
+                            }
+                            val versionName = pkgInfo.versionName ?: "3.5.0"
                             val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                                 pkgInfo.longVersionCode
                             } else {
                                 @Suppress("DEPRECATION")
                                 pkgInfo.versionCode.toLong()
                             }
-                            val primaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "armeabi-v7a"
+                            val supportedAbis = Build.SUPPORTED_ABIS?.toList().orEmpty()
+                            val supported64 = Build.SUPPORTED_64_BIT_ABIS?.toList().orEmpty()
+                            val primaryAbi = supported64.firstOrNull()
+                                ?: supportedAbis.firstOrNull()
+                                ?: "armeabi-v7a"
                             result.success(
                                 mapOf(
                                     "versionName" to versionName,
                                     "versionCode" to versionCode,
                                     "primaryAbi" to primaryAbi,
+                                    "supportedAbis" to supportedAbis,
+                                    "supported64BitAbis" to supported64,
                                 )
                             )
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
                             result.error("VERSION_ERR", e.message, null)
                         }
                     }
@@ -117,7 +133,7 @@ class MainActivity : FlutterFragmentActivity() {
                                     startActivity(permIntent)
                                 }
                                 result.success(true)
-                            } catch (e: Exception) {
+                            } catch (e: Throwable) {
                                 result.error("PERM_ERR", e.message, null)
                             }
                         }
@@ -129,8 +145,8 @@ class MainActivity : FlutterFragmentActivity() {
                             return@setMethodCallHandler
                         }
                         val file = File(path)
-                        if (!file.exists()) {
-                            result.error("FILE_NOT_FOUND", "APK file not found", null)
+                        if (!file.exists() || file.length() < 1024L) {
+                            result.error("FILE_NOT_FOUND", "APK file not found or empty", null)
                             return@setMethodCallHandler
                         }
                         runOnUiThread {
@@ -147,6 +163,25 @@ class MainActivity : FlutterFragmentActivity() {
                                     return@runOnUiThread
                                 }
 
+                                // Pre-validate APK archive readability to prevent Package Installer crash
+                                val archiveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    packageManager.getPackageArchiveInfo(
+                                        file.absolutePath,
+                                        PackageManager.PackageInfoFlags.of(0)
+                                    )
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                                }
+                                if (archiveInfo == null) {
+                                    result.error(
+                                        "INVALID_APK",
+                                        "Downloaded APK archive is corrupted or unreadable.",
+                                        null
+                                    )
+                                    return@runOnUiThread
+                                }
+
                                 val uri = FileProvider.getUriForFile(
                                     this,
                                     "$packageName.fileprovider",
@@ -154,13 +189,35 @@ class MainActivity : FlutterFragmentActivity() {
                                 )
                                 val installIntent = Intent(Intent.ACTION_VIEW).apply {
                                     setDataAndType(uri, "application/vnd.android.package-archive")
+                                    clipData = ClipData.newRawUri("Endriam Update APK", uri)
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
+
+                                val resolved = packageManager.queryIntentActivities(
+                                    installIntent,
+                                    PackageManager.MATCH_DEFAULT_ONLY
+                                )
+                                if (resolved.isEmpty()) {
+                                    result.error(
+                                        "NO_INSTALLER",
+                                        "No Android package installer available to handle APK.",
+                                        null
+                                    )
+                                    return@runOnUiThread
+                                }
+                                for (info in resolved) {
+                                    grantUriPermission(
+                                        info.activityInfo.packageName,
+                                        uri,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    )
+                                }
+
                                 startActivity(installIntent)
                                 result.success("launched")
-                            } catch (e: Exception) {
-                                result.error("INSTALL_ERR", e.message, null)
+                            } catch (e: Throwable) {
+                                result.error("INSTALL_ERR", e.message ?: e.toString(), null)
                             }
                         }
                     }

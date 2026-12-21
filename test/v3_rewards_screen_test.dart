@@ -21,27 +21,31 @@ void main() {
     );
   }
 
-  testWidgets('Phase 3 Rewards: custom shop redeem, milestone coins once, coin rules, non-regressing avatar', (tester) async {
+  testWidgets('Rewards: custom shop redeem, milestone coins once, coin rules, clean activity labels', (tester) async {
     DateTime fixedClock() => DateTime(2026, 12, 20, 10, 0);
-    final fiveDaysAgoMs = DateTime(2026, 12, 15, 10, 0).millisecondsSinceEpoch;
-
     final controller = V3TaskController(
       useDb: false,
       clock: fixedClock,
       initialState: V3TaskState(
         coinBalance: 80,
-        lifetimePositivePoints: 5, // Sprout stage
+        lifetimePositivePoints: 5,
         shopItems: const [
           RewardShopItem(id: 'rw_coffee', title: 'Favorite Coffee', coinCost: 75),
         ],
-        tasks: [
-          EndriamTask(
-            id: 'q1',
-            type: TaskType.quitTimer,
-            title: 'No Doomscrolling',
-            quitStartMs: fiveDaysAgoMs,
-            createdAtMs: fiveDaysAgoMs,
-            updatedAtMs: fiveDaysAgoMs,
+        completions: [
+          TaskCompletion(
+            id: 'c1',
+            taskId: 'h1',
+            dateKey: '2026-12-19',
+            timestampMs: DateTime(2026, 12, 19, 10, 0).millisecondsSinceEpoch,
+            kind: CompletionKind.positiveTap,
+          ),
+          TaskCompletion(
+            id: 'c2',
+            taskId: 'h1',
+            dateKey: '2026-12-20',
+            timestampMs: DateTime(2026, 12, 20, 9, 0).millisecondsSinceEpoch,
+            kind: CompletionKind.positiveTap,
           ),
         ],
       ),
@@ -50,9 +54,9 @@ void main() {
     await tester.pumpWidget(wrap(const V3RewardsScreen(), controller));
     await tester.pumpAndSettle();
 
-    // 1. Companion Avatar renders Sprout stage
-    expect(find.text('Sprout'), findsOneWidget);
+    // 1. Coin Balance hero renders cleanly without Companion Tree
     expect(find.text('80 Coins'), findsOneWidget);
+    expect(find.text('Sprout'), findsNothing);
 
     // 2. Redeem custom reward (80 - 75 = 5 coins)
     await tester.tap(find.byKey(const Key('buy_reward_rw_coffee')));
@@ -60,12 +64,11 @@ void main() {
     expect(controller.state.coinBalance, 5);
     expect(controller.state.shopItems.first.redeemed, 1);
 
-    // 3. Apply miss penalty (-3) -> balance 2, then another miss -> floor at 0; Avatar NEVER regresses!
+    // 3. Apply miss penalty (-3) -> balance 2, then another miss -> floor at 0
     await controller.applyMissedDailyPenalty('d1');
     expect(controller.state.coinBalance, 2);
     await controller.applyMissedDailyPenalty('d1');
     expect(controller.state.coinBalance, 0);
-    expect(controller.state.avatarProgress.stage, AvatarStage.sprout);
     expect(controller.state.lifetimePositivePoints, 5);
 
     // 4. Setting miss penalty to 0 disables coin loss

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/endriam_theme.dart';
-import '../../core/widgets/companion_avatar.dart';
 import '../../core/widgets/endriam_icons.dart';
 import '../../core/widgets/endriam_snackbar.dart';
 import '../../domain/calculators/coin_rules_engine.dart';
+import '../../domain/calculators/insights_calculator.dart';
 import '../../domain/entities/v3_entities.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../state/app_providers.dart';
 import '../../state/v3_task_controller.dart';
 
 class V3RewardsScreen extends ConsumerWidget {
@@ -19,10 +18,18 @@ class V3RewardsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final taskState = ref.watch(v3TaskControllerProvider);
     final controller = ref.read(v3TaskControllerProvider.notifier);
-    final settings = ref.watch(settingsProvider);
-    final avatar = taskState.avatarProgress;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final longestElapsed = taskState.longestQuitElapsed(nowMs);
+    final todayKey = CalendarDateKey.fromDate(DateTime.now());
+    final dayStatusMap = InsightsCalculator.buildDayStatusMap(
+      completions: taskState.completions,
+      tasks: taskState.tasks,
+      coinLedger: taskState.coinLedger,
+    );
+    final stats = InsightsCalculator.computeStats(
+      dayStatusMap: dayStatusMap,
+      urgeLogs: const [],
+      todayKey: todayKey,
+    );
+    final longestElapsed = Duration(days: stats.bestCleanStreak);
     final awarded = taskState.awardedMilestonesByTask[V3TaskController.globalMilestoneScope] ??
         const <String>{};
 
@@ -31,90 +38,48 @@ class V3RewardsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
         children: [
-          // 1. Coin Balance + 5-Stage Companion Avatar Card (larger tree, clean background, style moved to Settings)
+          // 1. Coin Balance & Strong Streak Hero Card
           Container(
-            key: const Key('rewards_avatar_card'),
+            key: const Key('rewards_balance_card'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: ec.surface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: ec.border),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            child: Row(
               children: [
-                CompanionAvatar(
-                  stage: avatar.stage,
-                  style: settings.companionTreeStyle,
-                  size: 124,
-                  accentColor: ec.accent,
-                  surfaceColor: ec.surfaceSoft,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: ec.accentSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: ec.accent.withValues(alpha: 0.45)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(Icons.monetization_on_outlined, size: 22, color: ec.accent),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _stageLabel(l10n, avatar.stage),
-                        key: const Key('avatar_stage_label'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${taskState.coinBalance} ${l10n.coinsLabel}',
+                        key: const Key('rewards_coin_balance'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: ec.textPrimary,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      key: const Key('rewards_coin_balance'),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ec.accentSoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: ec.accent),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Best strong-day streak: ${stats.bestCleanStreak}d · Current: ${stats.currentCleanStreak}d',
+                        style: TextStyle(fontSize: 11.5, color: ec.textMuted),
                       ),
-                      child: Text(
-                        '${taskState.coinBalance} ${l10n.coinsLabel}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: ec.accent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    l10n.avatarNeverRegresses,
-                    style: TextStyle(fontSize: 11.5, color: ec.textMuted),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: avatar.progressToNext,
-                    minHeight: 7,
-                    backgroundColor: ec.surfaceSoft,
-                    valueColor: AlwaysStoppedAnimation<Color>(ec.accent),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    avatar.nextStageThreshold == null
-                        ? l10n.avatarMaxStageReached(avatar.lifetimePoints)
-                        : l10n.avatarPointsProgress(
-                            avatar.lifetimePoints,
-                            avatar.nextStageThreshold!,
-                          ),
-                    style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                    ],
                   ),
                 ),
               ],
@@ -245,7 +210,7 @@ class V3RewardsScreen extends ConsumerWidget {
                       unlocked: longestElapsed >= tier.threshold,
                       elapsed: longestElapsed,
                       onClaim: () async {
-                        final coins = await controller.claimMilestone(tier);
+                        final coins = await controller.claimMilestone(tier, elapsed: longestElapsed);
                         if (coins > 0 && context.mounted) {
                           showEndriamSnackBar(context, l10n.coinsEarned(coins), isWarning: false);
                         }
@@ -310,7 +275,7 @@ class V3RewardsScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              entry.reason,
+                              CoinRulesEngine.formatLedgerReason(entry.reason),
                               style: TextStyle(fontSize: 12.5, color: ec.textPrimary),
                             ),
                           ),
@@ -332,14 +297,6 @@ class V3RewardsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  static String _stageLabel(AppLocalizations l10n, AvatarStage stage) => switch (stage) {
-        AvatarStage.seed => l10n.avatarStageSeed,
-        AvatarStage.sprout => l10n.avatarStageSprout,
-        AvatarStage.sapling => l10n.avatarStageSapling,
-        AvatarStage.youngTree => l10n.avatarStageYoungTree,
-        AvatarStage.strongTree => l10n.avatarStageStrongTree,
-      };
 
   static String _milestoneLabel(AppLocalizations l10n, String id) => switch (id) {
         '24h' => l10n.milestone24h,

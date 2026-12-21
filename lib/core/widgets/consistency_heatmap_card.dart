@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../theme/endriam_theme.dart';
 import '../../data/models/models.dart';
+import '../../domain/calculators/insights_calculator.dart';
 import '../../state/app_providers.dart';
+import '../../state/v3_task_controller.dart';
 
-/// Exact 4-Week Consistency Heatmap moved untouched from Patterns to Today.
+/// 4-Week Consistency Heatmap driven by live v3 Today inputs (Habits, Dailies, To-Dos).
 /// Respects `settings.heatmapStyle` (Grid, Dot Matrix, Intensity Bars, Thermal Warm)
-/// controlled exclusively via Settings.
+/// controlled in Settings and updates immediately on selection.
 class ConsistencyHeatmapCard extends ConsumerStatefulWidget {
   final bool expandToFill;
 
@@ -23,17 +25,36 @@ class ConsistencyHeatmapCard extends ConsumerStatefulWidget {
 class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard> {
   int _selectedHeatDay = 27; // 0..27 (27 = Today)
 
+  String _styleBadgeLabel(HeatmapStyle style) {
+    switch (style) {
+      case HeatmapStyle.grid:
+        return 'Grid';
+      case HeatmapStyle.dotMatrix:
+        return 'Dot Matrix';
+      case HeatmapStyle.intensityBars:
+        return 'Bars';
+      case HeatmapStyle.thermalWarm:
+        return 'Thermal';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ec = context.ec;
     final settings = ref.watch(settingsProvider);
-    final data = ref.watch(endriamProvider);
+    final taskState = ref.watch(v3TaskControllerProvider);
+
+    final v3Ratios = InsightsCalculator.buildHeatmapRatios(
+      completions: taskState.completions,
+      tasks: taskState.tasks,
+      coinLedger: taskState.coinLedger,
+    );
 
     final now = DateTime.now();
     final dayLevels = List<int>.generate(28, (idx) {
       final d = now.subtract(Duration(days: 27 - idx));
       final key = DateFormat('yyyy-MM-dd').format(d);
-      final ratio = idx == 27 ? data.todayPace : (data.dailyLogs[key] ?? 0.0);
+      final ratio = v3Ratios[key] ?? 0.0;
       if (ratio <= 0) return 0;
       if (ratio < 0.40) return 1;
       if (ratio < 0.75) return 2;
@@ -101,29 +122,50 @@ class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text('4-Week Consistency',
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ec.textPrimary)),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: ec.accentSoft, borderRadius: BorderRadius.circular(6)),
-                        child: Text('$avgPct% Avg',
-                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: ec.accent)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$selDayLabel: $selDayPct% pace (tap any day)',
-                    key: const Key('heatmap_selected_readout'),
-                    style: TextStyle(fontSize: 10.5, color: ec.textMuted),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '4-Week Consistency',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: ec.accentSoft, borderRadius: BorderRadius.circular(6)),
+                          child: Text('$avgPct% Avg',
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: ec.accent)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$selDayLabel: $selDayPct% pace (tap any day)',
+                      key: const Key('heatmap_selected_readout'),
+                      style: TextStyle(fontSize: 10.5, color: ec.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                key: const Key('heatmap_style_badge'),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: ec.surfaceSoft,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: ec.border),
+                ),
+                child: Text(
+                  _styleBadgeLabel(settings.heatmapStyle),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: ec.textMuted),
+                ),
               ),
             ],
           ),
@@ -170,6 +212,7 @@ class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard>
         final sz = [8.0, 12.0, 16.0, 20.0, 22.0][lvl];
         inner = Center(
           child: Container(
+            key: Key('heat_dot_$idx'),
             width: sz,
             height: sz,
             decoration: BoxDecoration(
@@ -187,6 +230,7 @@ class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard>
             heightFactor: frac,
             widthFactor: 0.82,
             child: Container(
+              key: Key('heat_bar_$idx'),
               margin: const EdgeInsets.only(bottom: 2),
               decoration: BoxDecoration(
                 color: ec.accent.withValues(alpha: alphas[lvl]),
@@ -198,6 +242,7 @@ class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard>
         break;
       case HeatmapStyle.thermalWarm:
         inner = Container(
+          key: Key('heat_thermal_$idx'),
           decoration: BoxDecoration(
             color: thermalCols[lvl],
             borderRadius: BorderRadius.circular(7),
@@ -207,6 +252,7 @@ class _ConsistencyHeatmapCardState extends ConsumerState<ConsistencyHeatmapCard>
       case HeatmapStyle.grid:
         final isToday = idx == 27;
         inner = Container(
+          key: Key('heat_grid_$idx'),
           decoration: BoxDecoration(
             color: lvl == 0 ? ec.surfaceSoft : ec.accent.withValues(alpha: alphas[lvl]),
             borderRadius: BorderRadius.circular(7),

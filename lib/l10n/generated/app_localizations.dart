@@ -118,7 +118,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSupport.
   ///
   /// In en, this message translates to:
-  /// **'Support'**
+  /// **'Toolkit'**
   String get navSupport;
 
   /// No description provided for @navSettings.
@@ -136,13 +136,13 @@ abstract class AppLocalizations {
   /// No description provided for @subtitleRewards.
   ///
   /// In en, this message translates to:
-  /// **'Coins, Shop & Companion'**
+  /// **'Coins, Shop & Milestones'**
   String get subtitleRewards;
 
   /// No description provided for @subtitleSupport.
   ///
   /// In en, this message translates to:
-  /// **'SOS, Reasons & 1,591 Quotes'**
+  /// **'Rescue tasks & wisdom quotes'**
   String get subtitleSupport;
 
   /// No description provided for @subtitleSettings.
@@ -244,7 +244,7 @@ abstract class AppLocalizations {
   /// No description provided for @todayEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Add a Habit, Daily, To-Do, or Quit Timer to begin.'**
+  /// **'Start small. Add a habit, a daily routine, or a quick to-do.'**
   String get todayEmptyBody;
 
   /// No description provided for @sectionEmptyHint.
@@ -1314,6 +1314,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable SOS breathing, Quit Timers, Morning Pledge, Evening Review, and Reasons'**
   String get settingsRecoveryModeSubtitle;
+
+  /// No description provided for @actionAddHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Habit'**
+  String get actionAddHabit;
+
+  /// No description provided for @actionAddDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Daily'**
+  String get actionAddDaily;
+
+  /// No description provided for @actionAddTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add To-Do'**
+  String get actionAddTodo;
 }
 
 class _AppLocalizationsDelegate

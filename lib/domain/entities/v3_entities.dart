@@ -39,7 +39,7 @@ class CalendarDateKey {
   static int weekdayOf(String dateKey) => toUtcMidnight(dateKey).weekday;
 }
 
-enum TaskType { habit, daily, todo, quitTimer }
+enum TaskType { habit, daily, todo }
 
 enum HabitPolarity { positive, negative, both }
 
@@ -57,8 +57,6 @@ enum CompletionKind {
 enum ReviewOutcome { clean, lapse, reset }
 
 enum ReviewDifficulty { easy, hard }
-
-enum AvatarStage { seed, sprout, sapling, youngTree, strongTree }
 
 class DailySchedule {
   final ScheduleType type;

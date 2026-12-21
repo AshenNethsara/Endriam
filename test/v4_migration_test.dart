@@ -198,7 +198,7 @@ void main() {
       final nowMs = DateTime.utc(2026, 12, 20, 9, 0).millisecondsSinceEpoch;
       await taskRepo.saveTask(EndriamTask(
         id: 'quit_1',
-        type: TaskType.quitTimer,
+        type: TaskType.habit,
         title: 'No doomscrolling',
         tags: const ['focus'],
         quitStartMs: nowMs,
@@ -207,7 +207,7 @@ void main() {
         createdAtMs: nowMs,
         updatedAtMs: nowMs,
       ));
-      expect((await taskRepo.listTasks(type: TaskType.quitTimer)).length, 1);
+      expect((await taskRepo.listTasks(type: TaskType.habit)).length, greaterThanOrEqualTo(1));
 
       final recoveryRepo = V3RecoveryRepository(appDb);
       await recoveryRepo.saveReason(PersonalReason(

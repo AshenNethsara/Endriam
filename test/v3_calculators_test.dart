@@ -1,4 +1,3 @@
-import 'package:endriam/domain/calculators/avatar_stage_calculator.dart';
 import 'package:endriam/domain/calculators/coin_rules_engine.dart';
 import 'package:endriam/domain/calculators/savings_calculator.dart';
 import 'package:endriam/domain/calculators/schedule_engine.dart';
@@ -213,21 +212,6 @@ void main() {
     });
   });
 
-  group('AvatarStageCalculator', () {
-    test('progresses across 5 stages and never regresses', () {
-      expect(AvatarStageCalculator.evaluate(0).stage, AvatarStage.seed);
-      expect(AvatarStageCalculator.evaluate(5).stage, AvatarStage.sprout);
-      expect(AvatarStageCalculator.evaluate(20).stage, AvatarStage.sapling);
-      expect(AvatarStageCalculator.evaluate(50).stage, AvatarStage.youngTree);
-      final maxStage = AvatarStageCalculator.evaluate(100);
-      expect(maxStage.stage, AvatarStage.strongTree);
-      expect(maxStage.nextStageThreshold, isNull);
-      expect(maxStage.progressToNext, 1.0);
-
-      // Negative points are safely clamped to seed
-      expect(AvatarStageCalculator.evaluate(-10).stage, AvatarStage.seed);
-    });
-  });
 
   group('SavingsCalculator', () {
     test('calculates savings using custom unit label with no fixed currency', () {

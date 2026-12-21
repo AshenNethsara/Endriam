@@ -4,7 +4,6 @@ import '../core/services/notification_service.dart';
 import '../data/db/app_database.dart';
 import '../data/models/models.dart';
 import '../data/repositories/v3_task_repository.dart';
-import '../domain/calculators/avatar_stage_calculator.dart';
 import '../domain/calculators/coin_rules_engine.dart';
 import '../domain/calculators/schedule_engine.dart';
 import '../domain/calculators/streak_calculator.dart';
@@ -61,8 +60,6 @@ class V3TaskState {
         loading: loading ?? this.loading,
       );
 
-  AvatarProgress get avatarProgress => AvatarStageCalculator.evaluate(lifetimePositivePoints);
-
   List<String> get allTags {
     final set = <String>{};
     for (final t in tasks) {
@@ -94,8 +91,6 @@ class V3TaskState {
 
   List<EndriamTask> get todos => _filteredByType(TaskType.todo);
 
-  List<EndriamTask> get quitTimers => _filteredByType(TaskType.quitTimer);
-
   bool isDailyCompletedOn(String taskId, String dateKey) => completions.any(
         (c) => c.taskId == taskId && c.dateKey == dateKey && c.kind == CompletionKind.complete,
       );
@@ -119,25 +114,6 @@ class V3TaskState {
     );
   }
 
-  QuitProgressSummary quitSummaryFor(EndriamTask task, int nowMs) {
-    final startMs = task.quitStartMs ?? task.createdAtMs;
-    final events = completions.where((c) => c.taskId == task.id).toList();
-    return StreakCalculator.evaluateQuitProgress(
-      initialStartMs: startMs,
-      nowMs: nowMs,
-      events: events,
-    );
-  }
-
-  /// Longest elapsed duration across active Quit Timers (used for milestone tiers).
-  Duration longestQuitElapsed(int nowMs) {
-    var best = Duration.zero;
-    for (final qt in quitTimers) {
-      final elapsed = quitSummaryFor(qt, nowMs).currentElapsed;
-      if (elapsed > best) best = elapsed;
-    }
-    return best;
-  }
 }
 
 class V3TaskController extends StateNotifier<V3TaskState> {
@@ -197,9 +173,6 @@ class V3TaskController extends StateNotifier<V3TaskState> {
       final awardedMap = <String, Set<String>>{
         globalMilestoneScope: await _repo.awardedMilestoneTiers(globalMilestoneScope),
       };
-      for (final t in tasks.where((t) => t.type == TaskType.quitTimer)) {
-        awardedMap[t.id] = await _repo.awardedMilestoneTiers(t.id);
-      }
 
       state = state.copyWith(
         tasks: tasks,
@@ -277,7 +250,7 @@ class V3TaskController extends StateNotifier<V3TaskState> {
       checklist: checklist,
       dueDateKey: dueDateKey?.trim().isEmpty == true ? null : dueDateKey?.trim(),
       reminderTime: reminderTime?.trim().isEmpty == true ? null : reminderTime?.trim(),
-      quitStartMs: type == TaskType.quitTimer ? (quitStartMs ?? existing?.quitStartMs ?? nowMs) : null,
+      quitStartMs: null,
       dailySavingsRate: dailySavingsRate < 0 ? 0.0 : dailySavingsRate,
       savingsUnitLabel: savingsUnitLabel.trim(),
       done: existing?.done ?? false,
@@ -419,17 +392,32 @@ class V3TaskController extends StateNotifier<V3TaskState> {
         );
 
     if (existing != null) {
-      final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, -existing.deltaCoins);
+      final nowMs = _clock().millisecondsSinceEpoch;
+      final reverseDelta = -existing.deltaCoins;
+      final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, reverseDelta);
+      final ledgerEntry = reverseDelta != 0
+          ? CoinLedgerEntry(
+              id: _uuid.v4(),
+              amount: reverseDelta,
+              reason: 'daily_uncheck',
+              referenceId: taskId,
+              timestampMs: nowMs,
+            )
+          : null;
       state = state.copyWith(
         completions: state.completions.where((c) => c.id != existing.id).toList(),
         coinBalance: nextBalance,
+        coinLedger: ledgerEntry == null ? state.coinLedger : [ledgerEntry, ...state.coinLedger],
       );
       if (_useDb && _repo != null && _db != null) {
         await _repo.removeCompletion(existing.id);
+        if (ledgerEntry != null) {
+          await _repo.appendCoinLedger(ledgerEntry);
+        }
         final progress = await _db.getProgress();
         await _db.saveProgress(progress.copyWith(coins: nextBalance));
       }
-      return -existing.deltaCoins;
+      return reverseDelta;
     }
 
     final nowMs = _clock().millisecondsSinceEpoch;
@@ -483,14 +471,37 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     final nowMs = _clock().millisecondsSinceEpoch;
     final updated = task.copyWith(done: nextDone, updatedAtMs: nowMs);
 
+    // Find existing completion row for this To-Do so unchecking reverses the exact coins awarded
+    final existingComp = state.completions.cast<TaskCompletion?>().firstWhere(
+          (c) => c != null && c.taskId == task.id && c.kind == CompletionKind.complete,
+          orElse: () => null,
+        );
+
     final earnAmt = CoinRulesEngine.coinsForCompletion(state.coinConfig);
-    final delta = nextDone ? earnAmt : -earnAmt;
+    final delta = nextDone ? earnAmt : -(existingComp?.deltaCoins ?? earnAmt);
     final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, delta);
     final alreadyAwardedTodo = _lifetimeAwardedTodoIds.contains(task.id);
     if (nextDone && !alreadyAwardedTodo) _lifetimeAwardedTodoIds.add(task.id);
     final nextLifetime = (nextDone && !alreadyAwardedTodo)
         ? state.lifetimePositivePoints + 1
         : state.lifetimePositivePoints;
+
+    final newComp = nextDone
+        ? TaskCompletion(
+            id: _uuid.v4(),
+            taskId: task.id,
+            dateKey: todayKey,
+            kind: CompletionKind.complete,
+            deltaCoins: delta,
+            timestampMs: nowMs,
+          )
+        : null;
+
+    final nextCompletions = nextDone
+        ? [newComp!, ...state.completions]
+        : (existingComp != null
+            ? state.completions.where((c) => c.id != existingComp.id).toList()
+            : state.completions);
 
     final ledgerEntry = delta != 0
         ? CoinLedgerEntry(
@@ -505,6 +516,7 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     final nextTasks = [...state.tasks]..[idx] = updated;
     state = state.copyWith(
       tasks: nextTasks,
+      completions: nextCompletions,
       coinBalance: nextBalance,
       lifetimePositivePoints: nextLifetime,
       coinLedger: ledgerEntry == null ? state.coinLedger : [ledgerEntry, ...state.coinLedger],
@@ -512,11 +524,15 @@ class V3TaskController extends StateNotifier<V3TaskState> {
 
     if (_useDb && _repo != null && _db != null) {
       await _repo.saveTask(updated);
+      if (newComp != null) {
+        await _repo.recordCompletion(newComp);
+      } else if (existingComp != null) {
+        await _repo.removeCompletion(existingComp.id);
+      }
       if (ledgerEntry != null) {
         await _repo.appendCoinLedger(ledgerEntry);
         final progress = await _db.getProgress();
         await _db.saveProgress(progress.copyWith(coins: nextBalance));
-        await _db.setV3Setting('avatar_lifetime_points', '$nextLifetime');
       }
     }
     return delta;
@@ -541,30 +557,6 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     }
   }
 
-  Future<void> logQuitEvent(
-    String taskId, {
-    required bool fullReset,
-    String note = '',
-  }) async {
-    final nowMs = _clock().millisecondsSinceEpoch;
-    final completion = TaskCompletion(
-      id: _uuid.v4(),
-      taskId: taskId,
-      dateKey: todayKey,
-      kind: fullReset ? CompletionKind.fullReset : CompletionKind.minorLapse,
-      deltaCoins: 0,
-      note: note.trim(),
-      timestampMs: nowMs,
-    );
-
-    state = state.copyWith(
-      completions: [completion, ...state.completions],
-    );
-
-    if (_useDb && _repo != null) {
-      await _repo.recordCompletion(completion);
-    }
-  }
 
   // ---------------------------------------------------------------------------
   // Phase 3: Custom Real-Life Rewards Shop & Milestone Coins
@@ -627,13 +619,17 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     return result;
   }
 
-  /// Claims a reached milestone tier once (24h, 3d, 1w, 2w, 1m, 90d, 1y).
-  Future<int> claimMilestone(MilestoneTier tier, {String scopeId = globalMilestoneScope}) async {
+  /// Claims a reached milestone tier once (24h, 3d, 1w, 2w, 1m, 90d, 1y)
+  /// anchored to the user's clean-day streak duration.
+  Future<int> claimMilestone(
+    MilestoneTier tier, {
+    required Duration elapsed,
+    String scopeId = globalMilestoneScope,
+  }) async {
     final nowMs = _clock().millisecondsSinceEpoch;
     final already = state.awardedMilestonesByTask[scopeId] ?? const <String>{};
     if (already.contains(tier.id)) return 0;
 
-    final elapsed = state.longestQuitElapsed(nowMs);
     if (elapsed < tier.threshold) return 0;
 
     final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, tier.coinReward);

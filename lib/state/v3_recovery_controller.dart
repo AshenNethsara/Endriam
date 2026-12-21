@@ -116,7 +116,7 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
       final sRate = double.tryParse(sRateRaw) ?? 0.0;
       final unitsJson = await _db.getV3Setting('savings_units_json');
       List<SavingsUnitConfig> units = const [];
-      if (unitsJson != null && unitsJson.trim().isNotEmpty) {
+      if (unitsJson != null) {
         try {
           final decoded = jsonDecode(unitsJson) as List<dynamic>;
           units = decoded
@@ -139,8 +139,8 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
         recoveryEnabled: recEnabled,
         emergencyContactName: cName,
         emergencyContactPhone: cPhone,
-        savingsUnitLabel: sUnit,
-        savingsDailyRate: sRate < 0 ? 0.0 : sRate,
+        savingsUnitLabel: units.isNotEmpty ? units.first.unitLabel : '',
+        savingsDailyRate: units.isNotEmpty ? units.first.dailyRate : 0.0,
         savingsUnits: units,
         loading: false,
       );
@@ -235,24 +235,32 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
         SavingsUnitConfig(id: _uuid.v4(), unitLabel: cleaned, dailyRate: safeRate),
       ];
     }
+    final firstLabel = next.isNotEmpty ? next.first.unitLabel : '';
+    final firstRate = next.isNotEmpty ? next.first.dailyRate : 0.0;
     state = state.copyWith(
       savingsUnits: next,
-      savingsUnitLabel: next.isNotEmpty ? next.first.unitLabel : '',
-      savingsDailyRate: next.isNotEmpty ? next.first.dailyRate : 0.0,
+      savingsUnitLabel: firstLabel,
+      savingsDailyRate: firstRate,
     );
     if (_useDb && _db != null) {
+      await _db.setV3Setting('savings_unit_label', firstLabel);
+      await _db.setV3Setting('savings_daily_rate', firstRate.toString());
       await _db.setV3Setting('savings_units_json', jsonEncode(next.map((u) => u.toJson()).toList()));
     }
   }
 
   Future<void> deleteSavingsUnit(String id) async {
     final next = state.savingsUnits.where((u) => u.id != id).toList();
+    final firstLabel = next.isNotEmpty ? next.first.unitLabel : '';
+    final firstRate = next.isNotEmpty ? next.first.dailyRate : 0.0;
     state = state.copyWith(
       savingsUnits: next,
-      savingsUnitLabel: next.isNotEmpty ? next.first.unitLabel : '',
-      savingsDailyRate: next.isNotEmpty ? next.first.dailyRate : 0.0,
+      savingsUnitLabel: firstLabel,
+      savingsDailyRate: firstRate,
     );
     if (_useDb && _db != null) {
+      await _db.setV3Setting('savings_unit_label', firstLabel);
+      await _db.setV3Setting('savings_daily_rate', firstRate.toString());
       await _db.setV3Setting('savings_units_json', jsonEncode(next.map((u) => u.toJson()).toList()));
     }
   }

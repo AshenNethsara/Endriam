@@ -21,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navRewards => 'Rewards';
 
   @override
-  String get navSupport => 'Support';
+  String get navSupport => 'Toolkit';
 
   @override
   String get navSettings => 'Settings';
@@ -30,10 +30,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subtitleProgress => 'Calendar, Stats & Risk Radar';
 
   @override
-  String get subtitleRewards => 'Coins, Shop & Companion';
+  String get subtitleRewards => 'Coins, Shop & Milestones';
 
   @override
-  String get subtitleSupport => 'SOS, Reasons & 1,591 Quotes';
+  String get subtitleSupport => 'Rescue tasks & wisdom quotes';
 
   @override
   String get subtitleSettings => 'Themes, Rules & Backups';
@@ -87,7 +87,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayEmptyBody =>
-      'Add a Habit, Daily, To-Do, or Quit Timer to begin.';
+      'Start small. Add a habit, a daily routine, or a quick to-do.';
 
   @override
   String get sectionEmptyHint => 'Nothing here yet';
@@ -683,4 +683,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsRecoveryModeSubtitle =>
       'Enable SOS breathing, Quit Timers, Morning Pledge, Evening Review, and Reasons';
+
+  @override
+  String get actionAddHabit => 'Add Habit';
+
+  @override
+  String get actionAddDaily => 'Add Daily';
+
+  @override
+  String get actionAddTodo => 'Add To-Do';
 }

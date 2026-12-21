@@ -1,3 +1,17 @@
+## [3.5.0] - 2026-12-21
+### Major Streamlining & Visual Overhaul
+- **Today Tab Locked CTAs & Top-Bar Coins**: Replaced generic "Add Task" with tab-specific actions (`Add Habit`, `Add Daily`, `Add To-Do`), locked the creation drawer to the active tab's type, wired the missing `Notes` input field, and moved the live Coins counter with coin icon directly to the left of the Settings icon on the Today AppBar.
+- **Lighter Architecture (Removals)**: Completely removed Quit Timer, Companion Tree (including all 15 PNG assets), 24-Hour Risk Radar, and the Support Recovery sub-tab.
+- **Toolkit Tab**: Renamed Support to **Toolkit** with a dedicated lightning icon, surfacing Rescue Tasks and Wisdom Quotes directly.
+- **Auto-Status Calendar & Day Breakdown**: Replaced the 3-button manual date override popup with automatic day classification computed from all Today positive/negative inputs (Habits, Dailies, To-Dos), with an informative Day Breakdown sheet on tap.
+- **Live Heatmap Style Switching**: Mounted the Consistency Heatmap directly in Progress wired to live v3 Today completions so switching among all 4 styles updates immediately.
+- **Redesigned Savings Calculator**: Added a clean hero total paired with a non-clipping `7 Days / 30 Days / 1 Year` projection strip and fixed deleted savings units resurrecting on restart.
+- **Distinct 3D Enamel vs Crisp Duotone Badges**: Rebuilt `3D Enamel` as a raised glossy enamel pin (dome sheen, metallic rim, drop shadow, white glyph) vs flat borderless `Crisp Duotone`.
+- **Clean Coin Activities**: Formatted all Recent Coin Activity reasons into human-readable labels with zero underscores.
+- **Settings Descriptions & Full Backup/Restore**: Added concise descriptions to every Settings option and sub-option, and included all SharedPreferences settings and bookmarked quotes in JSON/Cloud Backup & Restore (Replace & Merge).
+- **64-bit (`arm64-v8a`) Updater & Install Crash Fix**: Prioritized `arm64-v8a` over `universal` across multi-ABI arrays, validated exact cached APK filename/ABI, added Android 11+ installer `<queries>`, `ClipData`/`grantUriPermission`, `getPackageArchiveInfo` pre-validation, and flushed `.part` downloads.
+- **Full SE Testing Pyramid**: Verified 66/66 automated tests across Unit, Integration, Widget/Visual, and System/E2E Acceptance suites.
+
 ## [3.4.3+39] - 2026-12-21
 
 ### Improved

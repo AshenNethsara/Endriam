@@ -4,7 +4,7 @@ import '../../data/models/models.dart';
 import '../theme/endriam_theme.dart';
 import 'endriam_icons.dart';
 
-/// Locked App Icon Option #3: Folded Paper E
+/// Pure OLED "Break the Loop" Brand Emblem (retains FoldedPaperELogo name for compatibility)
 class FoldedPaperELogo extends StatelessWidget {
   final double size;
   const FoldedPaperELogo({super.key, this.size = 32});
@@ -14,12 +14,12 @@ class FoldedPaperELogo extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: RepaintBoundary(child: CustomPaint(painter: _FoldedPaperEPainter())),
+      child: RepaintBoundary(child: CustomPaint(painter: _BreakLoopLogoPainter())),
     );
   }
 }
 
-class _FoldedPaperEPainter extends CustomPainter {
+class _BreakLoopLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -27,40 +27,55 @@ class _FoldedPaperEPainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), Radius.circular(w * 0.24));
     canvas.clipRRect(rrect);
 
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFF081C1E));
+    final bgPaint = Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(0, -0.15),
+        radius: 0.95,
+        colors: [Color(0xFF0B0E14), Color(0xFF07090D)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), bgPaint);
 
-    final bgSheen = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h * 0.54)
-      ..quadraticBezierTo(w * 0.5, h * 0.42, 0, h * 0.58)
-      ..close();
-    canvas.drawPath(bgSheen, Paint()..color = const Color(0xFF0D2C2F));
+    final cx = w * 0.455;
+    final cy = h * 0.50;
+    final r = w * 0.255;
+    final ringPaint = Paint()
+      ..color = const Color(0xFFF8FAFC)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.088
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(cx, cy), radius: r),
+      0.58,
+      2 * pi - 1.16,
+      false,
+      ringPaint,
+    );
 
-    double sx(double v) => v / 108.0 * w;
-    double sy(double v) => v / 108.0 * h;
-
-    void poly(List<List<double>> pts, Color color) {
-      final p = Path()..moveTo(sx(pts[0][0]), sy(pts[0][1]));
-      for (var i = 1; i < pts.length; i++) {
-        p.lineTo(sx(pts[i][0]), sy(pts[i][1]));
-      }
-      p.close();
-      canvas.drawPath(p, Paint()..color = color);
-    }
-
-    poly([[30, 22], [44, 29], [44, 79], [30, 86]], const Color(0xFF0D9488));
-    poly([[30, 22], [78, 22], [71, 36], [44, 36]], const Color(0xFFCCFBF1));
-    poly([[44, 47], [69, 47], [63, 60], [44, 60]], const Color(0xFF5EEAD4));
-    poly([[44, 72], [71, 72], [78, 86], [30, 86]], const Color(0xFF2DD4BF));
+    final arrowPaint = Paint()
+      ..color = const Color(0xFF10B981)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.088
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final arrowStart = Offset(cx + r * 0.25, cy);
+    final arrowTip = Offset(w * 0.80, cy);
+    canvas.drawLine(arrowStart, arrowTip, arrowPaint);
+    final head = Path()
+      ..moveTo(arrowTip.dx - w * 0.13, cy - h * 0.13)
+      ..lineTo(arrowTip.dx, cy)
+      ..lineTo(arrowTip.dx - w * 0.13, cy + h * 0.13);
+    canvas.drawPath(head, arrowPaint);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Multi-style Mastery Badge supporting all 4 glow-free HTML styles:
-/// foil, enamel, flat (crisp duotone), and engraved (engraved coin).
+/// Multi-style Mastery Badge with unmistakably distinct visual styles:
+/// - foil: Metallic diagonal sheen + fine metallic rim
+/// - enamel: Glossy 3D raised enamel pin (rich gradient fill, metallic rim, top specular sheen, drop shadow, white glyph)
+/// - flat: Crisp Duotone (strictly flat borderless soft-tinted disc + saturated glyph)
+/// - engraved: Engraved Coin (surface disc + outer rim + dashed inner coin ring)
 class MasteryBadgeWidget extends StatelessWidget {
   final LucideGlyph glyph;
   final Color color;
@@ -98,9 +113,9 @@ class MasteryBadgeWidget extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    color.withValues(alpha: 0.34),
+                    Color.lerp(color, Colors.white, 0.38)!.withValues(alpha: 0.45),
                     ec.surface,
-                    color.withValues(alpha: 0.16),
+                    color.withValues(alpha: 0.28),
                   ],
                 )
               : null,
@@ -109,17 +124,42 @@ class MasteryBadgeWidget extends StatelessWidget {
         );
         break;
       case BadgeVisualStyle.enamel:
+        final topTone = Color.lerp(color, Colors.white, 0.24)!;
+        final bottomTone = Color.lerp(color, Colors.black, 0.32)!;
+        final rimColor = Color.lerp(color, Colors.white, 0.62)!;
         deco = BoxDecoration(
           shape: BoxShape.circle,
-          color: unlocked ? color.withValues(alpha: 0.24) : ec.surfaceSoft,
-          border: Border.all(color: effective, width: 2.0),
+          gradient: unlocked
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [topTone, color, bottomTone],
+                  stops: const [0.0, 0.52, 1.0],
+                )
+              : null,
+          color: unlocked ? null : ec.surfaceSoft,
+          border: Border.all(
+            color: unlocked ? rimColor : effective,
+            width: 2.2,
+          ),
+          boxShadow: unlocked
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    offset: const Offset(0, 3),
+                    blurRadius: 3,
+                  ),
+                ]
+              : null,
         );
+        iconColor = unlocked ? Colors.white : effective;
         break;
       case BadgeVisualStyle.flat:
         deco = BoxDecoration(
           shape: BoxShape.circle,
-          color: unlocked ? color.withValues(alpha: 0.22) : ec.surfaceSoft,
+          color: unlocked ? color.withValues(alpha: 0.14) : ec.surfaceSoft,
         );
+        iconColor = effective;
         break;
       case BadgeVisualStyle.engraved:
         deco = BoxDecoration(
@@ -139,12 +179,22 @@ class MasteryBadgeWidget extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
+            if (style == BadgeVisualStyle.enamel && unlocked)
+              CustomPaint(
+                size: Size(size, size),
+                painter: _EnamelGlossPainter(),
+              ),
             if (style == BadgeVisualStyle.engraved)
               CustomPaint(
                 size: Size(size, size),
                 painter: _DashedCircleRingPainter(color: effective.withValues(alpha: 0.58)),
               ),
-            EndriamIcon(glyph, size: size * 0.46, color: iconColor, strokeWidth: 2.1),
+            EndriamIcon(
+              glyph,
+              size: size * (style == BadgeVisualStyle.flat ? 0.50 : 0.46),
+              color: iconColor,
+              strokeWidth: style == BadgeVisualStyle.enamel ? 2.3 : 2.1,
+            ),
           ],
         ),
       ),
@@ -155,6 +205,31 @@ class MasteryBadgeWidget extends StatelessWidget {
     }
     return Tooltip(message: tooltip, child: badge);
   }
+}
+
+class _EnamelGlossPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(
+      size.width * 0.16,
+      size.height * 0.10,
+      size.width * 0.68,
+      size.height * 0.36,
+    );
+    final gloss = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: 0.42),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(rect);
+    canvas.drawOval(rect, gloss);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _DashedCircleRingPainter extends CustomPainter {
@@ -199,6 +274,7 @@ class TierEmblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final ec = context.ec;
     BoxDecoration deco;
+    Color strokeColor = color;
     switch (style) {
       case BadgeVisualStyle.foil:
         deco = BoxDecoration(
@@ -206,7 +282,11 @@ class TierEmblem extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [color.withValues(alpha: 0.32), ec.surface, color.withValues(alpha: 0.14)],
+            colors: [
+              Color.lerp(color, Colors.white, 0.35)!.withValues(alpha: 0.42),
+              ec.surface,
+              color.withValues(alpha: 0.24),
+            ],
           ),
           border: Border.all(color: color.withValues(alpha: 0.72), width: 1.5),
         );
@@ -214,14 +294,31 @@ class TierEmblem extends StatelessWidget {
       case BadgeVisualStyle.enamel:
         deco = BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: color.withValues(alpha: 0.22),
-          border: Border.all(color: color, width: 2.0),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.lerp(color, Colors.white, 0.22)!,
+              color,
+              Color.lerp(color, Colors.black, 0.34)!,
+            ],
+            stops: const [0.0, 0.52, 1.0],
+          ),
+          border: Border.all(color: Color.lerp(color, Colors.white, 0.62)!, width: 2.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.40),
+              offset: const Offset(0, 3),
+              blurRadius: 3,
+            ),
+          ],
         );
+        strokeColor = Colors.white;
         break;
       case BadgeVisualStyle.flat:
         deco = BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: color.withValues(alpha: 0.18),
+          color: color.withValues(alpha: 0.14),
         );
         break;
       case BadgeVisualStyle.engraved:
@@ -237,12 +334,19 @@ class TierEmblem extends StatelessWidget {
       width: size,
       height: size,
       decoration: deco,
-      child: CustomPaint(
-        painter: _TierEmblemPainter(
-          tierIndex: tierIndex,
-          color: color,
-          engravedRing: style == BadgeVisualStyle.engraved,
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (style == BadgeVisualStyle.enamel)
+            CustomPaint(painter: _EnamelGlossPainter()),
+          CustomPaint(
+            painter: _TierEmblemPainter(
+              tierIndex: tierIndex,
+              color: strokeColor,
+              engravedRing: style == BadgeVisualStyle.engraved,
+            ),
+          ),
+        ],
       ),
     );
   }
