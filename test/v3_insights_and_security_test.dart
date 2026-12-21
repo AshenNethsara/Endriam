@@ -169,16 +169,14 @@ void main() {
     expect(find.byKey(const Key('card_clean_streak')), findsOneWidget);
     expect(find.byKey(const Key('card_clean_ratio')), findsOneWidget);
 
-    // 3. Savings Calculator with custom unit label ("hours") and daily rate ("1.5")
-    final unitField = find.byKey(const Key('field_savings_unit'));
-    await tester.ensureVisible(unitField);
-    await tester.enterText(unitField, 'hours');
-    await tester.enterText(find.byKey(const Key('field_savings_rate')), '1.5');
-    final saveSavingsBtn = find.byKey(const Key('btn_save_savings'));
-    await tester.ensureVisible(saveSavingsBtn);
-    await tester.tap(saveSavingsBtn);
+    // 3. Multi-Unit Savings Summary renders formatted totals when items exist (configured in Settings)
+    await recCtrl.saveSavingsUnit(unitLabel: 'hours', dailyRate: 1.5);
     await tester.pumpAndSettle();
-
+    await tester.scrollUntilVisible(
+      find.text('1.50 hours'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1.50 hours'), findsOneWidget);
   });
 

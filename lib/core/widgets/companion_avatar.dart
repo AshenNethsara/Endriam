@@ -3,7 +3,7 @@ import '../../data/models/models.dart';
 import '../../domain/entities/v3_entities.dart';
 
 /// 5-stage Companion Tree Avatar with 3 user-selectable visual styles:
-/// Flat Modern, Glowing Line-Art, and Low-Poly Geometric.
+/// Flat Modern, Clean Line-Art (zero glow), and Low-Poly Geometric.
 /// Seed -> Sprout -> Sapling -> Young Tree -> Strong Tree; never regresses.
 class CompanionAvatar extends StatelessWidget {
   final AvatarStage stage;
@@ -16,7 +16,7 @@ class CompanionAvatar extends StatelessWidget {
     super.key,
     required this.stage,
     this.style = CompanionTreeStyle.flatModern,
-    this.size = 96,
+    this.size = 124,
     required this.accentColor,
     required this.surfaceColor,
   });
@@ -50,43 +50,34 @@ class CompanionAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isStrong = stage == AvatarStage.strongTree;
-    // Keep a dark slate backdrop for glowing line-art so it pops in Light mode too.
-    final baseSurface =
-        style == CompanionTreeStyle.lineArt ? const Color(0xFF0E1818) : surfaceColor;
-
-    return Container(
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    Widget img = Image.asset(
+      assetForStage(stage, style: style),
+      key: const Key('companion_avatar_image'),
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.10),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            accentColor.withValues(alpha: isStrong ? 0.24 : 0.14),
-            baseSurface,
-          ],
-          radius: 0.85,
-        ),
-        border: Border.all(
-          color: accentColor.withValues(alpha: isStrong ? 0.55 : 0.28),
-          width: isStrong ? 1.8 : 1.2,
-        ),
+      fit: BoxFit.contain,
+      cacheWidth: 256,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => Icon(
+        Icons.park_rounded,
+        size: size * 0.55,
+        color: accentColor,
       ),
-      child: ClipOval(
-        child: Image.asset(
-          assetForStage(stage, style: style),
-          key: const Key('companion_avatar_image'),
-          fit: BoxFit.contain,
-          cacheWidth: 256,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => Icon(
-            Icons.park_rounded,
-            size: size * 0.5,
-            color: accentColor,
-          ),
-        ),
-      ),
+    );
+
+    // Keep crisp contrast for Line Art in Light mode without any dark circular backing blob.
+    if (style == CompanionTreeStyle.lineArt && isLight) {
+      img = ColorFiltered(
+        colorFilter: const ColorFilter.mode(Color(0xFF14532D), BlendMode.srcIn),
+        child: img,
+      );
+    }
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(child: img),
     );
   }
 }

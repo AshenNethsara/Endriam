@@ -307,6 +307,9 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w600,

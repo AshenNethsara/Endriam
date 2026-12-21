@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/v3_recovery_repository.dart';
+import '../domain/calculators/savings_calculator.dart';
 import '../domain/entities/v3_entities.dart';
 
 class V3RecoveryState {
@@ -9,11 +11,13 @@ class V3RecoveryState {
   final List<EveningReview> reviews;
   final List<UrgeLog> urgeLogs;
   final bool pledgedToday;
+  final String? lastPledgeDateKey;
   final bool recoveryEnabled;
   final String emergencyContactName;
   final String emergencyContactPhone;
   final String savingsUnitLabel;
   final double savingsDailyRate;
+  final List<SavingsUnitConfig> savingsUnits;
   final bool loading;
 
   const V3RecoveryState({
@@ -21,24 +25,31 @@ class V3RecoveryState {
     this.reviews = const [],
     this.urgeLogs = const [],
     this.pledgedToday = false,
+    this.lastPledgeDateKey,
     this.recoveryEnabled = false,
     this.emergencyContactName = '',
     this.emergencyContactPhone = '',
     this.savingsUnitLabel = '',
     this.savingsDailyRate = 0.0,
+    this.savingsUnits = const [],
     this.loading = false,
   });
+
+  bool isPledgedOn(String dateKey) =>
+      lastPledgeDateKey != null ? lastPledgeDateKey == dateKey : pledgedToday;
 
   V3RecoveryState copyWith({
     List<PersonalReason>? reasons,
     List<EveningReview>? reviews,
     List<UrgeLog>? urgeLogs,
     bool? pledgedToday,
+    String? lastPledgeDateKey,
     bool? recoveryEnabled,
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? savingsUnitLabel,
     double? savingsDailyRate,
+    List<SavingsUnitConfig>? savingsUnits,
     bool? loading,
   }) =>
       V3RecoveryState(
@@ -46,11 +57,13 @@ class V3RecoveryState {
         reviews: reviews ?? this.reviews,
         urgeLogs: urgeLogs ?? this.urgeLogs,
         pledgedToday: pledgedToday ?? this.pledgedToday,
+        lastPledgeDateKey: lastPledgeDateKey ?? this.lastPledgeDateKey,
         recoveryEnabled: recoveryEnabled ?? this.recoveryEnabled,
         emergencyContactName: emergencyContactName ?? this.emergencyContactName,
         emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
         savingsUnitLabel: savingsUnitLabel ?? this.savingsUnitLabel,
         savingsDailyRate: savingsDailyRate ?? this.savingsDailyRate,
+        savingsUnits: savingsUnits ?? this.savingsUnits,
         loading: loading ?? this.loading,
       );
 
@@ -101,6 +114,20 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
       final sUnit = await _db.getV3Setting('savings_unit_label') ?? '';
       final sRateRaw = await _db.getV3Setting('savings_daily_rate') ?? '0';
       final sRate = double.tryParse(sRateRaw) ?? 0.0;
+      final unitsJson = await _db.getV3Setting('savings_units_json');
+      List<SavingsUnitConfig> units = const [];
+      if (unitsJson != null && unitsJson.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(unitsJson) as List<dynamic>;
+          units = decoded
+              .whereType<Map<String, dynamic>>()
+              .map(SavingsUnitConfig.fromJson)
+              .where((u) => u.dailyRate > 0)
+              .toList();
+        } catch (_) {}
+      } else if (sRate > 0) {
+        units = [SavingsUnitConfig(id: 'legacy_default', unitLabel: sUnit, dailyRate: sRate)];
+      }
       final recEnabled = (await _db.getV3Setting('recovery_mode_enabled')) == 'true';
 
       state = state.copyWith(
@@ -108,11 +135,13 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
         reviews: reviews,
         urgeLogs: urges,
         pledgedToday: pledged,
+        lastPledgeDateKey: pledged ? todayKey : null,
         recoveryEnabled: recEnabled,
         emergencyContactName: cName,
         emergencyContactPhone: cPhone,
         savingsUnitLabel: sUnit,
         savingsDailyRate: sRate < 0 ? 0.0 : sRate,
+        savingsUnits: units,
         loading: false,
       );
     } catch (_) {
@@ -129,9 +158,10 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
 
   Future<void> completeMorningPledge() async {
     final nowMs = _clock().millisecondsSinceEpoch;
-    state = state.copyWith(pledgedToday: true);
+    final key = todayKey;
+    state = state.copyWith(pledgedToday: true, lastPledgeDateKey: key);
     if (_useDb && _repo != null) {
-      await _repo.recordPledge(todayKey, nowMs);
+      await _repo.recordPledge(key, nowMs);
     }
   }
 
@@ -171,13 +201,59 @@ class V3RecoveryController extends StateNotifier<V3RecoveryState> {
   }) async {
     final cleanedUnit = unitLabel.trim();
     final safeRate = dailyRate.isNaN || dailyRate.isInfinite || dailyRate < 0 ? 0.0 : dailyRate;
+    final nextUnits = safeRate > 0
+        ? [SavingsUnitConfig(id: 'primary', unitLabel: cleanedUnit, dailyRate: safeRate)]
+        : const <SavingsUnitConfig>[];
     state = state.copyWith(
       savingsUnitLabel: cleanedUnit,
       savingsDailyRate: safeRate,
+      savingsUnits: nextUnits,
     );
     if (_useDb && _db != null) {
       await _db.setV3Setting('savings_unit_label', cleanedUnit);
       await _db.setV3Setting('savings_daily_rate', safeRate.toString());
+      await _db.setV3Setting('savings_units_json', jsonEncode(nextUnits.map((u) => u.toJson()).toList()));
+    }
+  }
+
+  Future<void> saveSavingsUnit({
+    String? existingId,
+    required String unitLabel,
+    required double dailyRate,
+  }) async {
+    final cleaned = unitLabel.trim();
+    final safeRate = dailyRate.isNaN || dailyRate.isInfinite || dailyRate < 0 ? 0.0 : dailyRate;
+    if (safeRate <= 0) return;
+    final List<SavingsUnitConfig> next;
+    if (existingId != null && state.savingsUnits.any((u) => u.id == existingId)) {
+      next = state.savingsUnits
+          .map((u) => u.id == existingId ? u.copyWith(unitLabel: cleaned, dailyRate: safeRate) : u)
+          .toList();
+    } else {
+      next = [
+        ...state.savingsUnits,
+        SavingsUnitConfig(id: _uuid.v4(), unitLabel: cleaned, dailyRate: safeRate),
+      ];
+    }
+    state = state.copyWith(
+      savingsUnits: next,
+      savingsUnitLabel: next.isNotEmpty ? next.first.unitLabel : '',
+      savingsDailyRate: next.isNotEmpty ? next.first.dailyRate : 0.0,
+    );
+    if (_useDb && _db != null) {
+      await _db.setV3Setting('savings_units_json', jsonEncode(next.map((u) => u.toJson()).toList()));
+    }
+  }
+
+  Future<void> deleteSavingsUnit(String id) async {
+    final next = state.savingsUnits.where((u) => u.id != id).toList();
+    state = state.copyWith(
+      savingsUnits: next,
+      savingsUnitLabel: next.isNotEmpty ? next.first.unitLabel : '',
+      savingsDailyRate: next.isNotEmpty ? next.first.dailyRate : 0.0,
+    );
+    if (_useDb && _db != null) {
+      await _db.setV3Setting('savings_units_json', jsonEncode(next.map((u) => u.toJson()).toList()));
     }
   }
 

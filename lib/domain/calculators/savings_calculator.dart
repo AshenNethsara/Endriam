@@ -1,3 +1,41 @@
+import 'package:intl/intl.dart';
+
+/// User-configured savings unit (e.g., LKR 500/day, hrs 2/day, kcal 400/day).
+class SavingsUnitConfig {
+  final String id;
+  final String unitLabel;
+  final double dailyRate;
+
+  const SavingsUnitConfig({
+    required this.id,
+    required this.unitLabel,
+    required this.dailyRate,
+  });
+
+  SavingsUnitConfig copyWith({
+    String? id,
+    String? unitLabel,
+    double? dailyRate,
+  }) =>
+      SavingsUnitConfig(
+        id: id ?? this.id,
+        unitLabel: unitLabel ?? this.unitLabel,
+        dailyRate: dailyRate ?? this.dailyRate,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'unitLabel': unitLabel,
+        'dailyRate': dailyRate,
+      };
+
+  factory SavingsUnitConfig.fromJson(Map<String, dynamic> m) => SavingsUnitConfig(
+        id: (m['id'] ?? '').toString(),
+        unitLabel: (m['unitLabel'] ?? '').toString(),
+        dailyRate: ((m['dailyRate'] as num?)?.toDouble() ?? 0.0),
+      );
+}
+
 class SavingsEstimate {
   final double totalSaved;
   final double weeklyProjected;
@@ -13,17 +51,21 @@ class SavingsEstimate {
     required this.unitLabel,
   });
 
-  /// Formats [value] cleanly with the user's custom unit label (no fixed currency).
+  static final NumberFormat _intFmt = NumberFormat('#,##0');
+  static final NumberFormat _decFmt = NumberFormat('#,##0.00');
+
+  /// Formats [value] cleanly with thousands separators and the user's custom unit label.
   String formatAmount(double value) {
-    final rounded = value == value.roundToDouble()
-        ? value.toStringAsFixed(0)
-        : value.toStringAsFixed(2);
+    final safe = value.isNaN || value.isInfinite ? 0.0 : value;
+    final rounded = safe == safe.roundToDouble()
+        ? _intFmt.format(safe.round())
+        : _decFmt.format(safe);
     final label = unitLabel.trim();
     return label.isEmpty ? rounded : '$rounded $label';
   }
 }
 
-/// Pure Dart savings calculator using a user-entered custom unit label
+/// Pure Dart savings calculator using user-entered custom unit labels
 /// (no fixed currency).
 class SavingsCalculator {
   const SavingsCalculator._();

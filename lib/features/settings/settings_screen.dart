@@ -4,10 +4,14 @@ import '../../core/gamification/level_engine.dart';
 import '../../core/services/gist_sync_service.dart';
 import '../../core/services/google_drive_sync_service.dart';
 import '../../core/theme/endriam_theme.dart';
+import '../../core/widgets/companion_avatar.dart';
 import '../../core/widgets/endriam_emblems.dart';
 import '../../core/widgets/endriam_icons.dart';
+import '../../core/widgets/endriam_snackbar.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/models.dart';
+import '../../domain/calculators/savings_calculator.dart';
+import '../../domain/entities/v3_entities.dart';
 import '../../state/app_providers.dart';
 import '../../state/v3_recovery_controller.dart';
 import '../../state/v3_task_controller.dart';
@@ -72,6 +76,108 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showSavingsUnitSheet(
+    BuildContext context,
+    WidgetRef ref, {
+    SavingsUnitConfig? existing,
+  }) async {
+    final ec = context.ec;
+    final unitCtrl = TextEditingController(text: existing?.unitLabel ?? '');
+    final rateCtrl = TextEditingController(
+      text: existing != null && existing.dailyRate > 0
+          ? (existing.dailyRate == existing.dailyRate.roundToDouble()
+              ? existing.dailyRate.round().toString()
+              : existing.dailyRate.toString())
+          : '',
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: ec.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              existing == null ? 'Add Savings Unit' : 'Edit Savings Unit',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: ec.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('field_savings_unit'),
+              controller: unitCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Unit Label (e.g., LKR, USD, hrs, kcal)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('field_savings_rate'),
+              controller: rateCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Daily Rate (amount saved per day)',
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('btn_save_savings'),
+                onPressed: () async {
+                  final parsed = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
+                  if (parsed <= 0) {
+                    if (ctx.mounted) {
+                      showEndriamSnackBar(
+                        ctx,
+                        'Enter a daily rate greater than 0.',
+                        isWarning: true,
+                      );
+                    }
+                    return;
+                  }
+                  await ref
+                      .read(v3RecoveryControllerProvider.notifier)
+                      .saveSavingsUnit(
+                        existingId: existing?.id,
+                        unitLabel: unitCtrl.text,
+                        dailyRate: parsed,
+                      );
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                  if (context.mounted) {
+                    showEndriamSnackBar(
+                      context,
+                      existing == null
+                          ? 'Savings unit added.'
+                          : 'Savings unit updated.',
+                    );
+                  }
+                },
+                child: const Text('Save'),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -294,8 +400,8 @@ class SettingsScreen extends ConsumerWidget {
                                   final snap = await GoogleDriveSyncService.instance.restoreSnapshot();
                                   await AppDatabase.instance.restoreSnapshot(snap);
                                   await ref.read(endriamProvider.notifier).reloadAll();
-                    await ref.read(v3TaskControllerProvider.notifier).load();
-                    await ref.read(v3RecoveryControllerProvider.notifier).load();
+                                  await ref.read(v3TaskControllerProvider.notifier).load();
+                                  await ref.read(v3RecoveryControllerProvider.notifier).load();
                                   driveState = await GoogleDriveSyncService.instance.loadState();
                                   setModalState(() => statusMsg = 'Google Drive backup restored!');
                                 } catch (e) {
@@ -411,8 +517,8 @@ class SettingsScreen extends ConsumerWidget {
                                       .restoreSnapshot(overrideToken: tokCtrl.text);
                                   await AppDatabase.instance.restoreSnapshot(snap);
                                   await ref.read(endriamProvider.notifier).reloadAll();
-                    await ref.read(v3TaskControllerProvider.notifier).load();
-                    await ref.read(v3RecoveryControllerProvider.notifier).load();
+                                  await ref.read(v3TaskControllerProvider.notifier).load();
+                                  await ref.read(v3RecoveryControllerProvider.notifier).load();
                                   setModalState(() => statusMsg = 'Cloud backup restored!');
                                 } catch (e) {
                                   setModalState(() => statusMsg = e.toString().replaceFirst('Exception: ', ''));
@@ -438,6 +544,9 @@ class SettingsScreen extends ConsumerWidget {
     final ec = context.ec;
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
+    final rec = ref.watch(v3RecoveryControllerProvider);
+    final taskState = ref.watch(v3TaskControllerProvider);
+    final taskCtrl = ref.read(v3TaskControllerProvider.notifier);
     final chaptersAsync = ref.watch(guideChaptersProvider);
 
     Widget chipGroup<T>(String title, List<(T, String)> opts, T current, ValueChanged<T> onSelect) {
@@ -532,6 +641,248 @@ class SettingsScreen extends ConsumerWidget {
         Text('Every toggle updates Endriam instantly & saves offline',
             style: TextStyle(fontSize: 10.5, color: ec.textMuted)),
         const SizedBox(height: 10),
+
+        // 0A. COMPANION TREE STYLE (Moved from Rewards)
+        Container(
+          key: const Key('settings_tree_style_card'),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: ec.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: ec.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Companion Tree Style',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: ec.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Choose the vector tree style shown in Rewards',
+                          style: TextStyle(fontSize: 11, color: ec.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  CompanionAvatar(
+                    stage: AvatarStage.strongTree,
+                    style: s.companionTreeStyle,
+                    size: 64,
+                    accentColor: ec.accent,
+                    surfaceColor: ec.surface,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final entry in const [
+                    (CompanionTreeStyle.flatModern, 'Flat'),
+                    (CompanionTreeStyle.lineArt, 'Line Art'),
+                    (CompanionTreeStyle.lowPoly, 'Low-Poly'),
+                  ])
+                    ChoiceChip(
+                      key: Key('tree_style_${entry.$1.name}'),
+                      label: Text(entry.$2),
+                      selected: s.companionTreeStyle == entry.$1,
+                      onSelected: (_) {
+                        notifier.update(s.copyWith(companionTreeStyle: entry.$1));
+                        showEndriamSnackBar(
+                          context,
+                          'Companion tree style set to ${entry.$2}.',
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        // 0B. MULTI-UNIT SAVINGS CALCULATOR (Moved from Progress)
+        Container(
+          key: const Key('settings_savings_card'),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: ec.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: ec.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Savings Calculator Units',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: ec.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Track multiple currencies, hours, or custom units in Progress',
+                          style: TextStyle(fontSize: 11, color: ec.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    key: const Key('btn_add_savings_unit'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => _showSavingsUnitSheet(context, ref),
+                    icon: EndriamIcon(LucideGlyph.plus, size: 14, color: ec.accent),
+                    label: Text(
+                      'Add Unit',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: ec.accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (rec.savingsUnits.isEmpty)
+                Text(
+                  'No savings units configured yet. Tap Add Unit to start.',
+                  style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                )
+              else
+                for (final unit in rec.savingsUnits)
+                  Container(
+                    key: Key('savings_unit_row_${unit.id}'),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: ec.surfaceSoft,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                unit.unitLabel.isEmpty ? 'Units' : unit.unitLabel,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: ec.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                '${SavingsCalculator.calculate(elapsed: const Duration(days: 1), dailyRate: unit.dailyRate, unitLabel: unit.unitLabel).formatAmount(unit.dailyRate)} / day',
+                                style: TextStyle(fontSize: 11, color: ec.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          key: Key('savings_edit_${unit.id}'),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: EndriamIcon(LucideGlyph.editPencil, size: 15, color: ec.accent),
+                          onPressed: () => _showSavingsUnitSheet(context, ref, existing: unit),
+                        ),
+                        IconButton(
+                          key: Key('savings_del_${unit.id}'),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: EndriamIcon(LucideGlyph.trash, size: 15, color: ec.redTask),
+                          onPressed: () async {
+                            await ref
+                                .read(v3RecoveryControllerProvider.notifier)
+                                .deleteSavingsUnit(unit.id);
+                            if (context.mounted) {
+                              showEndriamSnackBar(
+                                context,
+                                'Removed savings unit.',
+                                isWarning: true,
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+
+        // 0C. COIN RULES (Moved from Rewards)
+        Container(
+          key: const Key('settings_coin_rules_card'),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: ec.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: ec.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Coin Rules',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: ec.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _CoinStepperRow(
+                key: const Key('stepper_earn_coins'),
+                label: 'Earn per task',
+                value: taskState.coinConfig.earnPerTask,
+                min: 1,
+                max: 100,
+                onChanged: (v) => taskCtrl.updateCoinRules(earnPerTask: v, penaltyPerMiss: taskState.coinConfig.penaltyPerMiss),
+              ),
+              const SizedBox(height: 6),
+              _CoinStepperRow(
+                key: const Key('stepper_penalty_coins'),
+                label: 'Penalty per miss',
+                value: taskState.coinConfig.penaltyPerMiss,
+                min: 0,
+                max: 50,
+                onChanged: (v) => taskCtrl.updateCoinRules(earnPerTask: taskState.coinConfig.earnPerTask, penaltyPerMiss: v),
+              ),
+            ],
+          ),
+        ),
 
         // 1. BILINGUAL PRACTICE GUIDE (4 Chapters Inline)
         Container(
@@ -713,7 +1064,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
 
-        // 3. SELECTOR RULES (11 Selectors matching HTML 1:1)
+        // 3. SELECTOR RULES
         chipGroup<AppThemePreset>(
           'App Theme',
           const [
@@ -888,11 +1239,11 @@ class SettingsScreen extends ConsumerWidget {
                   try {
                     await ref.read(backupRepositoryProvider).exportBackup();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Offline JSON exported')));
+                      showEndriamSnackBar(context, 'Offline JSON exported.');
                     }
                   } catch (e) {
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+                      showEndriamSnackBar(context, 'Export failed: $e', isWarning: true);
                     }
                   }
                 },
@@ -941,20 +1292,17 @@ class SettingsScreen extends ConsumerWidget {
                   await ref.read(v3TaskControllerProvider.notifier).load();
                   await ref.read(v3RecoveryControllerProvider.notifier).load();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          mode == RestoreMode.merge
-                              ? 'Offline backup merged!'
-                              : 'Offline backup restored!',
-                        ),
-                      ),
+                    showEndriamSnackBar(
+                      context,
+                      mode == RestoreMode.merge
+                          ? 'Offline backup merged.'
+                          : 'Offline backup restored.',
                     );
                   }
                 }
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+                  showEndriamSnackBar(context, 'Import failed: $e', isWarning: true);
                 }
               }
             },
@@ -972,7 +1320,7 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Endriam',
-              applicationVersion: '3.4.1',
+              applicationVersion: '3.4.2',
               applicationLegalese: 'GNU GPL v3.0 · Phosphor Icons & Fluent 3D Illustrations (MIT License)',
             ),
             child: Text(
@@ -980,6 +1328,67 @@ class SettingsScreen extends ConsumerWidget {
               style: TextStyle(fontSize: 12.5, color: ec.textMuted),
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CoinStepperRow extends StatelessWidget {
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  const _CoinStepperRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ec = context.ec;
+    final baseKey = key is ValueKey<String> ? (key as ValueKey<String>).value : label;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 12.5, color: ec.textPrimary),
+          ),
+        ),
+        IconButton(
+          key: Key('${baseKey}_minus'),
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          onPressed: value > min ? () => onChanged(value - 1) : null,
+          icon: const Icon(Icons.remove_circle_outline, size: 20),
+        ),
+        SizedBox(
+          width: 34,
+          child: Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: ec.accent,
+            ),
+          ),
+        ),
+        IconButton(
+          key: Key('${baseKey}_plus'),
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          onPressed: value < max ? () => onChanged(value + 1) : null,
+          icon: const Icon(Icons.add_circle_outline, size: 20),
         ),
       ],
     );

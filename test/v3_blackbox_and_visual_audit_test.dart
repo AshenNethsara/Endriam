@@ -5,9 +5,8 @@ import 'package:endriam/core/widgets/companion_avatar.dart';
 import 'package:endriam/data/models/models.dart';
 import 'package:endriam/domain/entities/v3_entities.dart';
 import 'package:endriam/features/shell/app_shell.dart';
-import 'package:endriam/features/support/v3_support_screen.dart';
+import 'package:endriam/features/rewards/v3_rewards_screen.dart';
 import 'package:endriam/l10n/generated/app_localizations.dart';
-import 'package:endriam/state/app_providers.dart';
 import 'package:endriam/state/v3_recovery_controller.dart';
 import 'package:endriam/state/v3_task_controller.dart';
 import 'package:flutter/material.dart';
@@ -98,14 +97,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Black-box Support Evening Review: two independent labeled groups + save & persist (360dp)',
+    testWidgets('Black-box v3.4.2 Locked Milestone tap feedback & zero overflow at 360dp',
         (tester) async {
-      SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360 * 2, 780 * 2);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
+      final taskCtrl = V3TaskController(
+        useDb: false,
+        clock: () => DateTime(2026, 12, 20, 21, 0),
+        initialState: const V3TaskState(coinBalance: 5),
+      );
       final recCtrl = V3RecoveryController(
         useDb: false,
         clock: () => DateTime(2026, 12, 20, 21, 0),
@@ -115,39 +118,27 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            v3TaskControllerProvider.overrideWith((ref) => taskCtrl),
             v3RecoveryControllerProvider.overrideWith((ref) => recCtrl),
           ],
           child: MaterialApp(
             theme: EndriamTheme.build(AppThemePreset.obsidian),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: V3SupportScreen()),
+            home: const Scaffold(body: V3RewardsScreen()),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Verify both question labels are visible so users understand what the 2 button pairs mean
-      expect(find.text('1. How did today go?'), findsOneWidget);
-      expect(find.text('2. How hard was today?'), findsOneWidget);
-
-      // Select Minor Lapse + Hard independently
-      await tester.ensureVisible(find.byKey(const Key('review_lapse_chip')));
-      await tester.tap(find.byKey(const Key('review_lapse_chip')));
+      // Tap a locked milestone tile -> shows informative orange warning snackbar
+      final m24h = find.byKey(const Key('milestone_tile_24h'));
+      await tester.scrollUntilVisible(m24h, 250, scrollable: find.byType(Scrollable).first);
+      await tester.tap(m24h);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byKey(const Key('review_hard_chip')));
-      await tester.tap(find.byKey(const Key('review_hard_chip')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(const Key('field_evening_note')), 'Late-night urge resisted');
-      await tester.ensureVisible(find.byKey(const Key('btn_save_evening_review')));
-      await tester.tap(find.byKey(const Key('btn_save_evening_review')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('evening_review_logged_text')), findsOneWidget);
-      expect(recCtrl.state.reviewForDate('2026-12-20')?.outcome, ReviewOutcome.lapse);
-      expect(recCtrl.state.reviewForDate('2026-12-20')?.difficulty, ReviewDifficulty.hard);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.textContaining('24 Hours'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

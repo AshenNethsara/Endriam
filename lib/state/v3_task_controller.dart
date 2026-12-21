@@ -146,6 +146,8 @@ class V3TaskController extends StateNotifier<V3TaskState> {
   final bool _useDb;
   final DateTime Function() _clock;
   final Uuid _uuid = const Uuid();
+  final Set<String> _lifetimeAwardedDailyKeys = <String>{};
+  final Set<String> _lifetimeAwardedTodoIds = <String>{};
 
   static const String globalMilestoneScope = 'global_recovery';
 
@@ -259,7 +261,7 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     if (cleanTitle.isEmpty) return;
 
     final nowMs = _clock().millisecondsSinceEpoch;
-    final cleanTags = tags.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
+    final cleanTags = tags.map((e) => e.trim().toLowerCase()).where((e) => e.isNotEmpty).toSet().toList();
     final existing = existingId == null
         ? null
         : state.tasks.cast<EndriamTask?>().firstWhere((t) => t?.id == existingId, orElse: () => null);
@@ -305,8 +307,12 @@ class V3TaskController extends StateNotifier<V3TaskState> {
   }
 
   Future<void> deleteTask(String id) async {
+    final remaining = state.tasks.where((t) => t.id != id).toList();
+    final activeTag = state.selectedTag;
+    final tagStillExists = activeTag != null && remaining.any((t) => t.tags.contains(activeTag));
     state = state.copyWith(
-      tasks: state.tasks.where((t) => t.id != id).toList(),
+      tasks: remaining,
+      clearSelectedTag: activeTag != null && !tagStillExists,
     );
     if (_useDb && _repo != null) {
       await _repo.deleteTask(id);
@@ -429,7 +435,12 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     final nowMs = _clock().millisecondsSinceEpoch;
     final delta = CoinRulesEngine.coinsForCompletion(state.coinConfig);
     final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, delta);
-    final nextLifetime = state.lifetimePositivePoints + 1;
+    final dailyAwardKey = '$taskId::$targetDate';
+    final alreadyAwardedDaily = _lifetimeAwardedDailyKeys.contains(dailyAwardKey);
+    if (!alreadyAwardedDaily) _lifetimeAwardedDailyKeys.add(dailyAwardKey);
+    final nextLifetime = alreadyAwardedDaily
+        ? state.lifetimePositivePoints
+        : state.lifetimePositivePoints + 1;
     final completion = TaskCompletion(
       id: _uuid.v4(),
       taskId: taskId,
@@ -472,15 +483,20 @@ class V3TaskController extends StateNotifier<V3TaskState> {
     final nowMs = _clock().millisecondsSinceEpoch;
     final updated = task.copyWith(done: nextDone, updatedAtMs: nowMs);
 
-    final delta = nextDone ? CoinRulesEngine.coinsForCompletion(state.coinConfig) : 0;
+    final earnAmt = CoinRulesEngine.coinsForCompletion(state.coinConfig);
+    final delta = nextDone ? earnAmt : -earnAmt;
     final nextBalance = CoinRulesEngine.applyDelta(state.coinBalance, delta);
-    final nextLifetime = nextDone ? state.lifetimePositivePoints + 1 : state.lifetimePositivePoints;
+    final alreadyAwardedTodo = _lifetimeAwardedTodoIds.contains(task.id);
+    if (nextDone && !alreadyAwardedTodo) _lifetimeAwardedTodoIds.add(task.id);
+    final nextLifetime = (nextDone && !alreadyAwardedTodo)
+        ? state.lifetimePositivePoints + 1
+        : state.lifetimePositivePoints;
 
     final ledgerEntry = delta != 0
         ? CoinLedgerEntry(
             id: _uuid.v4(),
             amount: delta,
-            reason: 'todo_complete',
+            reason: nextDone ? 'todo_complete' : 'todo_uncheck',
             referenceId: task.id,
             timestampMs: nowMs,
           )

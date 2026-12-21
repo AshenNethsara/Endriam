@@ -73,11 +73,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // All 4 sections render cleanly
+    // Sub-tab 1 (Habits) is shown by default
     expect(find.text('Drink Water'), findsOneWidget);
-    expect(find.text('Morning Walk'), findsOneWidget);
-    expect(find.text('Prepare Study Notes'), findsOneWidget);
-    expect(find.text('No Late Scrolling'), findsOneWidget);
 
     // Tap positive habit -> +10 coins
     final habitId = controller.state.habits.first.id;
@@ -90,24 +87,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.state.coinBalance, 7);
 
-    // Complete Daily -> +10 coins (balance = 17) & streak = 1 day
+    // Switch to Dailies sub-tab and complete Daily -> +10 coins (balance = 17) & streak = 1 day
+    await tester.tap(find.byKey(const Key('today_tab_daily')));
+    await tester.pumpAndSettle();
+    expect(find.text('Morning Walk'), findsOneWidget);
     final dailyId = controller.state.allDailies.first.id;
     await tester.tap(find.byKey(Key('daily_check_$dailyId')));
     await tester.pumpAndSettle();
     expect(controller.state.coinBalance, 17);
     expect(find.textContaining('1 day'), findsOneWidget);
 
-    // Toggle checklist item on To-Do
+    // Switch to To-Dos sub-tab and toggle checklist item + verify P1 coin-farming fix
+    await tester.tap(find.byKey(const Key('today_tab_todo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Prepare Study Notes'), findsOneWidget);
     final todoId = controller.state.todos.first.id;
     await tester.tap(find.byKey(Key('todo_sub_${todoId}_c1')));
     await tester.pumpAndSettle();
     expect(controller.state.todos.first.checklist.first.done, isTrue);
 
-    // Filter by #study tag -> hides health habit, keeps study To-Do
+    // Completing, unchecking, and re-completing a To-Do awards coins only once
+    await controller.toggleTodo(todoId);
+    expect(controller.state.coinBalance, 27);
+    await controller.toggleTodo(todoId);
+    expect(controller.state.coinBalance, 17);
+    await controller.toggleTodo(todoId);
+    expect(controller.state.coinBalance, 27);
+
+    // Switch to Quit sub-tab
+    await tester.tap(find.byKey(const Key('today_tab_quitTimer')));
+    await tester.pumpAndSettle();
+    expect(find.text('No Late Scrolling'), findsOneWidget);
+
+    // Filter by #study tag on To-Dos -> keeps study To-Do, hides non-study items
+    await tester.tap(find.byKey(const Key('today_tab_todo')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('#study'));
     await tester.pumpAndSettle();
     expect(find.text('Prepare Study Notes'), findsOneWidget);
-    expect(find.text('Drink Water'), findsNothing);
+
+    // Deleting the last task with #study clears selectedTag (P1 orphaned tag fix)
+    await controller.deleteTask(todoId);
+    expect(controller.state.selectedTag, isNull);
   });
 
   testWidgets('AppShell renders v3.0 4 tabs (Today, Progress, Rewards, Support) and Settings Drawer', (tester) async {

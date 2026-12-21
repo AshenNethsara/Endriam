@@ -440,8 +440,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Bilingual Practice Guide'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Bilingual Practice Guide'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('English Font Size'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('English Font Size'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('Sinhala Font Size'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('Sinhala Font Size'), findsOneWidget);
     });
 

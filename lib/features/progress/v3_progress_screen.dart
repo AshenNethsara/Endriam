@@ -9,6 +9,7 @@ import '../../domain/entities/v3_entities.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../state/v3_recovery_controller.dart';
 import '../patterns/patterns_screen.dart';
+import '../settings/settings_screen.dart';
 
 /// Phase 5 Progress Tab:
 /// - Sub-tab 0: Insights (Dot Calendar with tap-to-edit, Clean Streak & 30d Clean Ratio,
@@ -158,11 +159,6 @@ class _V3ProgressScreenState extends ConsumerState<V3ProgressScreen> {
       todayKey: todayKey,
     );
 
-    final savings = SavingsCalculator.calculate(
-      elapsed: Duration(days: stats.cleanDays),
-      dailyRate: rec.savingsDailyRate,
-      unitLabel: rec.savingsUnitLabel,
-    );
 
     return Column(
       children: [
@@ -305,103 +301,133 @@ class _V3ProgressScreenState extends ConsumerState<V3ProgressScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // 4. Custom-Unit Savings Calculator
-                    Container(
-                      key: const Key('savings_calculator_card'),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: ec.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: ec.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.savingsTitle,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                    // 4. Read-Only Multi-Unit Savings Summary (configured in Settings)
+                    Builder(
+                      builder: (context) {
+                        final units = rec.savingsUnits.isNotEmpty
+                            ? rec.savingsUnits
+                            : (rec.savingsDailyRate > 0
+                                ? [
+                                    SavingsUnitConfig(
+                                      id: 'legacy',
+                                      unitLabel: rec.savingsUnitLabel,
+                                      dailyRate: rec.savingsDailyRate,
+                                    )
+                                  ]
+                                : const <SavingsUnitConfig>[]);
+                        return Container(
+                          key: const Key('savings_calculator_card'),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: ec.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: ec.border),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.savingsSubtitle,
-                            style: TextStyle(fontSize: 12, color: ec.textMuted),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  key: const Key('field_savings_unit'),
-                                  controller: _unitCtrl,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.savingsUnitLabel,
-                                    hintText: l10n.savingsUnitHint,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      l10n.savingsTitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ec.textPrimary),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: TextField(
-                                  key: const Key('field_savings_rate'),
-                                  controller: _rateCtrl,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: InputDecoration(
-                                    labelText: l10n.savingsDailyRateLabel,
-                                    hintText: l10n.savingsDailyRateHint,
+                                  const SizedBox(width: 8),
+                                  TextButton(
+                                    key: const Key('btn_manage_savings_settings'),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+                                      );
+                                    },
+                                    child: Text('Settings', style: TextStyle(color: ec.accent, fontWeight: FontWeight.w700)),
                                   ),
-                                ),
+                                ],
                               ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.savingsSubtitle,
+                                style: TextStyle(fontSize: 12, color: ec.textMuted),
+                              ),
+                              const SizedBox(height: 12),
+                              if (units.isEmpty)
+                                Text(
+                                  l10n.savingsEmptyHint,
+                                  style: TextStyle(fontSize: 12, color: ec.textMuted),
+                                )
+                              else
+                                for (var idx = 0; idx < units.length; idx++) ...[
+                                  if (idx > 0) Divider(height: 20, color: ec.border),
+                                  Builder(
+                                    builder: (context) {
+                                      final u = units[idx];
+                                      final est = SavingsCalculator.calculate(
+                                        elapsed: Duration(days: stats.cleanDays),
+                                        dailyRate: u.dailyRate,
+                                        unitLabel: u.unitLabel,
+                                      );
+                                      return Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          if (units.length > 1 || u.unitLabel.isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 8),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Text(
+                                                    u.unitLabel.isEmpty ? '#${idx + 1}' : u.unitLabel,
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: ec.textPrimary,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    '${est.formatAmount(u.dailyRate)} / day',
+                                                    style: TextStyle(fontSize: 11.5, color: ec.textMuted),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: _MiniSavingsStat(
+                                                  key: idx == 0 ? const Key('savings_total_value') : Key('savings_total_${u.id}'),
+                                                  label: l10n.savingsTotalSaved,
+                                                  value: est.formatAmount(est.totalSaved),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: _MiniSavingsStat(
+                                                  label: l10n.savingsMonthlyProjection,
+                                                  value: est.formatAmount(est.monthlyProjected),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: _MiniSavingsStat(
+                                                  label: l10n.savingsYearlyProjection,
+                                                  value: est.formatAmount(est.yearlyProjected),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              key: const Key('btn_save_savings'),
-                              onPressed: () async {
-                                final parsed = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;
-                                await ref.read(v3RecoveryControllerProvider.notifier).updateSavingsConfig(
-                                      unitLabel: _unitCtrl.text,
-                                      dailyRate: parsed,
-                                    );
-                              },
-                              child: Text(l10n.savingsSaveConfig),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (rec.savingsDailyRate <= 0)
-                            Text(
-                              l10n.savingsEmptyHint,
-                              style: TextStyle(fontSize: 12, color: ec.textMuted),
-                            )
-                          else
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _MiniSavingsStat(
-                                    key: const Key('savings_total_value'),
-                                    label: l10n.savingsTotalSaved,
-                                    value: savings.formatAmount(savings.totalSaved),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _MiniSavingsStat(
-                                    label: l10n.savingsMonthlyProjection,
-                                    value: savings.formatAmount(savings.monthlyProjected),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _MiniSavingsStat(
-                                    label: l10n.savingsYearlyProjection,
-                                    value: savings.formatAmount(savings.yearlyProjected),
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -486,30 +512,44 @@ class _DotCalendarCard extends StatelessWidget {
                   monthLabel,
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ec.textPrimary),
                 ),
-                IconButton(
-                  key: const Key('btn_cal_next_month'),
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                  onPressed: onNextMonth,
-                  icon: EndriamIcon(LucideGlyph.chevronRight, size: 18, color: ec.textPrimary),
+                Builder(
+                  builder: (context) {
+                    final todayDt = DateTime.tryParse(todayKey) ?? DateTime.now();
+                    final isCurrentOrFutureMonth = visibleMonth.year > todayDt.year ||
+                        (visibleMonth.year == todayDt.year && visibleMonth.month >= todayDt.month);
+                    return IconButton(
+                      key: const Key('btn_cal_next_month'),
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      onPressed: isCurrentOrFutureMonth ? null : onNextMonth,
+                      icon: EndriamIcon(
+                        LucideGlyph.chevronRight,
+                        size: 18,
+                        color: isCurrentOrFutureMonth ? ec.textMuted.withValues(alpha: 0.35) : ec.textPrimary,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
           ),
           const SizedBox(height: 10),
           Row(
-            children: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-                .map(
-                  (d) => Expanded(
-                    child: Center(
-                      child: Text(
-                        d,
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ec.textMuted),
-                      ),
-                    ),
+            children: List.generate(7, (i) {
+              // 2024-01-01 is a Monday
+              final wdLabel = DateFormat.E(Localizations.localeOf(context).toString())
+                  .format(DateTime(2024, 1, 1 + i));
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    wdLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: ec.textMuted),
                   ),
-                )
-                .toList(),
+                ),
+              );
+            }),
           ),
           const SizedBox(height: 6),
           GridView.builder(
@@ -529,17 +569,22 @@ class _DotCalendarCard extends StatelessWidget {
               final key = CalendarDateKey.fromDate(date);
               final status = dayStatusMap[key] ?? CalendarDayStatus.none;
               final isToday = key == todayKey;
+              final todayDt = DateTime.tryParse(todayKey) ?? DateTime.now();
+              final todayMidnight = DateTime(todayDt.year, todayDt.month, todayDt.day);
+              final isFuture = date.isAfter(todayMidnight);
 
-              return Material(
-                color: isToday ? ec.accentSoft : ec.surfaceSoft,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: isToday ? ec.accent : ec.border),
-                ),
-                child: InkWell(
-                  key: Key('cal_day_$key'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => onTapDay(key, status),
+              return Opacity(
+                opacity: isFuture ? 0.35 : 1.0,
+                child: Material(
+                  color: isToday ? ec.accentSoft : ec.surfaceSoft,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(color: isToday ? ec.accent : ec.border),
+                  ),
+                  child: InkWell(
+                    key: Key('cal_day_$key'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: isFuture ? null : () => onTapDay(key, status),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -563,6 +608,7 @@ class _DotCalendarCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
               );
             },
           ),

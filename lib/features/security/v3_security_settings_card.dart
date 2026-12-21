@@ -93,16 +93,19 @@ class V3SecuritySettingsCard extends ConsumerWidget {
     final recoveryEnabled = ref.watch(v3RecoveryControllerProvider.select((s) => s.recoveryEnabled));
     final secCtrl = ref.read(v3SecurityControllerProvider.notifier);
 
-    return Container(
+    return Padding(
       key: const Key('v3_security_settings_card'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: ec.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ec.border),
-      ),
-      child: Column(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: ec.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SwitchListTile.adaptive(
@@ -213,6 +216,8 @@ class V3SecuritySettingsCard extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+        ),
       ),
     );
   }

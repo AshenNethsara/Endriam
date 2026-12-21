@@ -1,3 +1,20 @@
+## [3.4.2+38] - 2026-12-21
+
+### Improved
+- **Today Tab Sub-Tabs & Tag Highlighting:** Separated Habits, Dailies, To-Dos, and Quit Timers into dedicated sub-tabs with live comma-separated `#tag` chip previews, case-insensitive tag deduplication, and empty-state quick-add CTA.
+- **Companion Tree Presentation:** Retained the original 15 crisp vector tree PNGs, removed the dark circular backing disc, enlarged to `124dp`, added crisp Light-mode tinting (`#14532D`) for Line Art, and moved the Tree Style selector to Settings.
+- **Milestone Coins UX:** Added lock icon, progress indicator, and tap feedback to locked Milestone tiles (orange SnackBar showing remaining time or Quit Timer prompt; green SnackBar on claim).
+- **Unified Feedback SnackBars:** Added floating colored SnackBar feedback (`#D97706` orange for warnings/locked/insufficient coins/slips; `#15803D` green for earned/claimed/saved) across Today, Rewards, Patterns, Support, and Settings.
+- **Multi-Unit Savings Calculator & Settings Organization:** Moved Coin Rules, Companion Tree Style, and Multi-Unit Savings Calculator (Add/Edit/Delete) to Settings; added read-only formatted Multi-Unit Savings Summary to Progress.
+- **7-Day Risk Radar & Support Cleanup:** Computed 24-Hour Risk Radar strictly from the last 7 days of activity (removed manual Risk +/- and If-Then Counter-Moves); streamlined Support tab to SOS Breathing, midnight-safe Morning Pledge, and Focus/Quotes/Sparks/Guide.
+
+### Fixed
+- Prevented To-Do coin farming when toggling completion off and back on.
+- Cleared orphaned `selectedTag` filter automatically when deleting the last task with that tag.
+- Fixed 1.3x Rewards Shop header overflow on narrow `360dp` screens.
+- Locked future months and future dates in the Monthly Dot Calendar with localized weekday headers.
+- Fixed `SwitchListTile` `Material` ancestor assertion in Security Settings and bottom nav label ellipsis.
+
 ## [3.0.0] - 2026-12-20
 
 ### Added

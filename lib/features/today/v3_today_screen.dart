@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/theme/endriam_theme.dart';
 import '../../core/widgets/endriam_icons.dart';
+import '../../core/widgets/endriam_snackbar.dart';
 import '../../domain/calculators/savings_calculator.dart';
 import '../../domain/calculators/streak_calculator.dart';
 import '../../domain/entities/v3_entities.dart';
@@ -10,11 +11,18 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../state/v3_recovery_controller.dart';
 import '../../state/v3_task_controller.dart';
 
-class V3TodayScreen extends ConsumerWidget {
+class V3TodayScreen extends ConsumerStatefulWidget {
   const V3TodayScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<V3TodayScreen> createState() => _V3TodayScreenState();
+}
+
+class _V3TodayScreenState extends ConsumerState<V3TodayScreen> {
+  TaskType _activeTab = TaskType.habit;
+
+  @override
+  Widget build(BuildContext context) {
     final ec = context.ec;
     final l10n = AppLocalizations.of(context);
     final taskState = ref.watch(v3TaskControllerProvider);
@@ -28,127 +36,63 @@ class V3TodayScreen extends ConsumerWidget {
     final recoveryEnabled = ref.watch(v3RecoveryControllerProvider.select((s) => s.recoveryEnabled));
     final quitTimers = recoveryEnabled ? taskState.quitTimers : const <EndriamTask>[];
     final completedDailies = dailies.where((d) => taskState.isDailyCompletedOn(d.id, todayKey)).length;
-    final allEmpty = habits.isEmpty && dailies.isEmpty && todos.isEmpty && quitTimers.isEmpty;
 
-    return Scaffold(
-      backgroundColor: ec.bg,
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('btn_add_v3_task'),
-        backgroundColor: ec.accent,
-        foregroundColor: ec.bg,
-        onPressed: () => showV3TaskEditorSheet(context, ref),
-        icon: EndriamIcon(LucideGlyph.plus, size: 18, color: ec.bg),
-        label: Text(
-          l10n.actionAddTask,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
-        children: [
-          // Top compact overview bar
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _PillChip(
-                key: const Key('today_coins_chip'),
-                label: '${l10n.coinsLabel}: ${taskState.coinBalance}',
-                highlighted: true,
-              ),
-              _PillChip(
-                key: const Key('today_dailies_chip'),
-                label: l10n.todayDailiesSummary(completedDailies, dailies.length),
-              ),
-            ],
-          ),
-          if (taskState.allTags.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 34,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _TagChip(
-                    label: l10n.filterAllTags,
-                    selected: taskState.selectedTag == null,
-                    onTap: () => controller.setSelectedTag(null),
-                  ),
-                  for (final tag in taskState.allTags) ...[
-                    const SizedBox(width: 8),
-                    _TagChip(
-                      label: '#$tag',
-                      selected: taskState.selectedTag == tag,
-                      onTap: () => controller.setSelectedTag(
-                        taskState.selectedTag == tag ? null : tag,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
+    if (!recoveryEnabled && _activeTab == TaskType.quitTimer) {
+      _activeTab = TaskType.habit;
+    }
 
-          if (allEmpty)
-            Container(
-              key: const Key('today_empty_card'),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: ec.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ec.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.todayEmptyTitle,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: ec.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.todayEmptyBody,
-                    style: TextStyle(fontSize: 13, color: ec.textMuted),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            // 1. Habits (+/-)
-            _SectionHeader(
-              title: l10n.sectionHabits,
-              count: habits.length,
+    final tabs = <(TaskType, String, int)>[
+      (TaskType.habit, l10n.sectionHabits, habits.length),
+      (TaskType.daily, l10n.sectionDailies, dailies.length),
+      (TaskType.todo, l10n.sectionTodos, todos.length),
+      if (recoveryEnabled) (TaskType.quitTimer, l10n.sectionQuitTimers, quitTimers.length),
+    ];
+
+    Widget buildCurrentTabContent() {
+      switch (_activeTab) {
+        case TaskType.habit:
+          if (habits.isEmpty) {
+            return _TodayEmptyCard(
+              title: l10n.todayEmptyTitle,
+              body: l10n.todayEmptyBody,
+              ctaLabel: l10n.actionAddTask,
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.habit),
-            ),
-            if (habits.isEmpty)
-              _SectionEmpty(text: l10n.sectionEmptyHint)
-            else
+            );
+          }
+          return Column(
+            children: [
               for (final h in habits)
                 _HabitCard(
                   task: h,
                   positiveCount: taskState.habitTapsOn(h.id, todayKey, positive: true),
                   negativeCount: taskState.habitTapsOn(h.id, todayKey, positive: false),
-                  onPositive: () => controller.tapHabit(h.id, positive: true),
-                  onNegative: () => controller.tapHabit(h.id, positive: false),
+                  onPositive: () async {
+                    final delta = await controller.tapHabit(h.id, positive: true);
+                    if (delta > 0 && context.mounted) {
+                      showEndriamSnackBar(context, l10n.coinsEarned(delta), isWarning: false);
+                    }
+                  },
+                  onNegative: () async {
+                    final delta = await controller.tapHabit(h.id, positive: false);
+                    if (delta < 0 && context.mounted) {
+                      showEndriamSnackBar(context, '$delta ${l10n.coinsLabel}', isWarning: true);
+                    }
+                  },
                   onEdit: () => showV3TaskEditorSheet(context, ref, existing: h),
                 ),
-
-            const SizedBox(height: 18),
-
-            // 2. Dailies (flexible schedule)
-            _SectionHeader(
+            ],
+          );
+        case TaskType.daily:
+          if (dailies.isEmpty) {
+            return _TodayEmptyCard(
               title: l10n.sectionDailies,
-              count: dailies.length,
+              body: l10n.sectionEmptyHint,
+              ctaLabel: l10n.actionAddTask,
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.daily),
-            ),
-            if (dailies.isEmpty)
-              _SectionEmpty(text: l10n.sectionEmptyHint)
-            else
+            );
+          }
+          return Column(
+            children: [
               for (final d in dailies)
                 _DailyCard(
                   task: d,
@@ -157,58 +101,180 @@ class V3TodayScreen extends ConsumerWidget {
                   scheduleSummary: _formatSchedule(l10n, d.schedule),
                   onToggle: () async {
                     final delta = await controller.toggleDailyToday(d.id);
-                    if (delta > 0 && context.mounted) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(
-                          content: Text(l10n.coinsEarned(delta)),
-                          duration: const Duration(milliseconds: 1400),
-                        ));
+                    if (!context.mounted) return;
+                    if (delta > 0) {
+                      showEndriamSnackBar(context, l10n.coinsEarned(delta), isWarning: false);
+                    } else if (delta < 0) {
+                      showEndriamSnackBar(context, '$delta ${l10n.coinsLabel}', isWarning: true);
                     }
                   },
                   onEdit: () => showV3TaskEditorSheet(context, ref, existing: d),
                 ),
-
-            const SizedBox(height: 18),
-
-            // 3. To-Dos (with checklist)
-            _SectionHeader(
+            ],
+          );
+        case TaskType.todo:
+          if (todos.isEmpty) {
+            return _TodayEmptyCard(
               title: l10n.sectionTodos,
-              count: todos.length,
+              body: l10n.sectionEmptyHint,
+              ctaLabel: l10n.actionAddTask,
               onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.todo),
-            ),
-            if (todos.isEmpty)
-              _SectionEmpty(text: l10n.sectionEmptyHint)
-            else
+            );
+          }
+          return Column(
+            children: [
               for (final todo in todos)
                 _TodoCard(
                   task: todo,
-                  onToggle: () => controller.toggleTodo(todo.id),
+                  onToggle: () async {
+                    final delta = await controller.toggleTodo(todo.id);
+                    if (!context.mounted) return;
+                    if (delta > 0) {
+                      showEndriamSnackBar(context, l10n.coinsEarned(delta), isWarning: false);
+                    } else if (delta < 0) {
+                      showEndriamSnackBar(context, '$delta ${l10n.coinsLabel}', isWarning: true);
+                    }
+                  },
                   onToggleChecklist: (itemId) => controller.toggleChecklistItem(todo.id, itemId),
                   onEdit: () => showV3TaskEditorSheet(context, ref, existing: todo),
                 ),
-
-            if (recoveryEnabled) ...[
-              const SizedBox(height: 18),
-
-              // 4. Quit Timers (shown only when optional Recovery Tools are enabled)
-              _SectionHeader(
-                title: l10n.sectionQuitTimers,
-                count: quitTimers.length,
-                onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.quitTimer),
-              ),
-              if (quitTimers.isEmpty)
-                _SectionEmpty(text: l10n.sectionEmptyHint)
-              else
-                for (final qt in quitTimers)
-                  _QuitTimerCard(
-                    task: qt,
-                    summary: taskState.quitSummaryFor(qt, nowMs),
-                    onLogEvent: () => _showQuitEventDialog(context, ref, qt),
-                    onEdit: () => showV3TaskEditorSheet(context, ref, existing: qt),
-                  ),
             ],
-          ],
+          );
+        case TaskType.quitTimer:
+          if (quitTimers.isEmpty) {
+            return _TodayEmptyCard(
+              title: l10n.sectionQuitTimers,
+              body: l10n.sectionEmptyHint,
+              ctaLabel: l10n.actionAddTask,
+              onAdd: () => showV3TaskEditorSheet(context, ref, initialType: TaskType.quitTimer),
+            );
+          }
+          return Column(
+            children: [
+              for (final qt in quitTimers)
+                _QuitTimerCard(
+                  task: qt,
+                  summary: taskState.quitSummaryFor(qt, nowMs),
+                  onLogEvent: () => _showQuitEventDialog(context, ref, qt),
+                  onEdit: () => showV3TaskEditorSheet(context, ref, existing: qt),
+                ),
+            ],
+          );
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: ec.bg,
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('btn_add_v3_task'),
+        backgroundColor: ec.accent,
+        foregroundColor: ec.bg,
+        onPressed: () => showV3TaskEditorSheet(context, ref, initialType: _activeTab),
+        icon: EndriamIcon(LucideGlyph.plus, size: 18, color: ec.bg),
+        label: Text(
+          l10n.actionAddTask,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _PillChip(
+                      key: const Key('today_coins_chip'),
+                      label: '${l10n.coinsLabel}: ${taskState.coinBalance}',
+                      highlighted: true,
+                    ),
+                    _PillChip(
+                      key: const Key('today_dailies_chip'),
+                      label: l10n.todayDailiesSummary(completedDailies, dailies.length),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: ec.surface,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: ec.border),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final t in tabs)
+                        Expanded(
+                          child: InkWell(
+                            key: Key('today_tab_${t.$1.name}'),
+                            borderRadius: BorderRadius.circular(9),
+                            onTap: () => setState(() => _activeTab = t.$1),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: _activeTab == t.$1 ? ec.accentSoft : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${t.$2} (${t.$3})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: _activeTab == t.$1 ? FontWeight.w800 : FontWeight.w600,
+                                  color: _activeTab == t.$1 ? ec.accent : ec.textMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (taskState.allTags.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 34,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _TagChip(
+                          label: l10n.filterAllTags,
+                          selected: taskState.selectedTag == null,
+                          onTap: () => controller.setSelectedTag(null),
+                        ),
+                        for (final tag in taskState.allTags) ...[
+                          const SizedBox(width: 8),
+                          _TagChip(
+                            label: '#$tag',
+                            selected: taskState.selectedTag == tag,
+                            onTap: () => controller.setSelectedTag(
+                              taskState.selectedTag == tag ? null : tag,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
+              children: [
+                buildCurrentTabContent(),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -285,63 +351,6 @@ class V3TodayScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final int count;
-  final VoidCallback onAdd;
-
-  const _SectionHeader({required this.title, required this.count, required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) {
-    final ec = context.ec;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Text(
-            '$title ($count)',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-              color: ec.textPrimary,
-            ),
-          ),
-          const Spacer(),
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onAdd,
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: EndriamIcon(LucideGlyph.plus, size: 16, color: ec.accent),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionEmpty extends StatelessWidget {
-  final String text;
-  const _SectionEmpty({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final ec = context.ec;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: ec.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ec.border),
-      ),
-      child: Text(text, style: TextStyle(fontSize: 12.5, color: ec.textMuted)),
     );
   }
 }
@@ -1001,6 +1010,67 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
                 hintText: l10n.fieldTagsHint,
               ),
             ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _tagsCtrl,
+              builder: (context, val, _) {
+                final raw = val.text;
+                if (raw.trim().isEmpty) return const SizedBox.shrink();
+                final parts = raw.split(',');
+                final completed = parts
+                    .sublist(0, parts.length - 1)
+                    .map((e) => e.trim().toLowerCase())
+                    .where((e) => e.isNotEmpty)
+                    .toSet()
+                    .toList();
+                final current = parts.last.trim().toLowerCase();
+                if (completed.isEmpty && current.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    key: const Key('live_tag_highlights'),
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final tag in completed)
+                        InputChip(
+                          label: Text('#$tag', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: ec.accent)),
+                          backgroundColor: ec.accentSoft,
+                          side: BorderSide(color: ec.accent),
+                          deleteIconColor: ec.accent,
+                          visualDensity: VisualDensity.compact,
+                          onDeleted: () {
+                            final rem = completed.where((t) => t != tag).toList();
+                            final nextStr = rem.isEmpty
+                                ? current
+                                : (current.isEmpty ? '${rem.join(', ')}, ' : '${rem.join(', ')}, $current');
+                            _tagsCtrl.value = TextEditingValue(
+                              text: nextStr,
+                              selection: TextSelection.collapsed(offset: nextStr.length),
+                            );
+                          },
+                        ),
+                      if (current.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0xFFD97706)),
+                          ),
+                          child: Text(
+                            '#$current...',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
 
             if (_type == TaskType.habit) ...[
               const SizedBox(height: 12),
@@ -1187,6 +1257,53 @@ class _V3TaskEditorContentState extends ConsumerState<_V3TaskEditorContent> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TodayEmptyCard extends StatelessWidget {
+  final String title;
+  final String body;
+  final String ctaLabel;
+  final VoidCallback onAdd;
+
+  const _TodayEmptyCard({
+    required this.title,
+    required this.body,
+    required this.ctaLabel,
+    required this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ec = context.ec;
+    return Container(
+      key: const Key('today_empty_card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: ec.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ec.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ec.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(body, style: TextStyle(fontSize: 13, color: ec.textMuted)),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            key: const Key('btn_empty_quick_add'),
+            style: FilledButton.styleFrom(backgroundColor: ec.accent, foregroundColor: ec.bg),
+            onPressed: onAdd,
+            icon: EndriamIcon(LucideGlyph.plus, size: 16, color: ec.bg),
+            label: Text(ctaLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
     );
   }
