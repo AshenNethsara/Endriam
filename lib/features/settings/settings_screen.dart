@@ -1320,7 +1320,7 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: 'Endriam',
-              applicationVersion: '3.4.2',
+              applicationVersion: '3.4.3',
               applicationLegalese: 'GNU GPL v3.0 · Phosphor Icons & Fluent 3D Illustrations (MIT License)',
             ),
             child: Text(

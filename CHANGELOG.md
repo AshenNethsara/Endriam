@@ -1,3 +1,8 @@
+## [3.4.3+39] - 2026-12-21
+
+### Improved
+- **New "Break the Loop" Pure OLED App Icon:** Replaced the launcher icon and splash screen emblem with a pure mathematical vector "Break the Loop" icon (bone-white broken habit loop `#F8FAFC` + forward emerald spear-arrow `#10B981` on a Pure OLED `#0B0E14 -> #07090D` canvas), including Android Adaptive foreground/background XML, Android 13+ Material You monochrome icon, and 4x-supersampled mipmap PNGs across all 5 densities (`mdpi` to `xxxhdpi`).
+
 ## [3.4.2+38] - 2026-12-21
 
 ### Improved

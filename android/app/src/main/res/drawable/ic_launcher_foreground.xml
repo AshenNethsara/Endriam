@@ -4,25 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Minimal Flat Pro Folded-Paper E Monogram (optically centered, 44dp height inside 66dp safe zone) -->
-    <!-- Vertical mitered spine -->
+    <!-- Endriam Break the Loop (Pure OLED variant, optically centered inside 66dp safe zone) -->
     <path
-        android:fillColor="#0D9488"
-        android:pathData="M38,32 L48.5,42.5 L48.5,65.5 L38,76 Z" />
-    <!-- Top bar -->
+        android:pathData="M69.98,67.14 A23.5,23.5 0 1,1 69.98,40.86"
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="8.6"
+        android:strokeLineCap="butt" />
     <path
-        android:fillColor="#CCFBF1"
-        android:pathData="M38,32 L72,32 L66.8,41.6 L47.6,41.6 Z" />
-    <!-- Middle bar -->
-    <path
-        android:fillColor="#5EEAD4"
-        android:pathData="M48.5,49.2 L66,49.2 L61.6,58.8 L48.5,58.8 Z" />
-    <!-- Bottom bar -->
-    <path
-        android:fillColor="#2DD4BF"
-        android:pathData="M47.6,66.4 L66.8,66.4 L72,76 L38,76 Z" />
-    <!-- Geometric center fold accent -->
-    <path
-        android:fillColor="#14B8A6"
-        android:pathData="M48.5,49.2 L43.7,54 L48.5,58.8 Z" />
+        android:fillColor="#10B981"
+        android:pathData="M44.50,50.30 L69.00,50.30 L64.50,45.49 L73.20,45.49 L83.20,54.00 L73.20,62.51 L64.50,62.51 L69.00,57.70 L44.50,57.70 Z" />
 </vector>

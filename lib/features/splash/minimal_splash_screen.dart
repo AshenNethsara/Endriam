@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/endriam_theme.dart';
 
-/// Minimal OLED Splash Screen with Folded-Paper "E" emblem, wordmark,
+/// Minimal OLED Splash Screen with "Break the Loop" emblem, wordmark,
 /// subtitle, and subtle animated progress bar that fades cleanly into [child].
 class MinimalSplashGate extends StatefulWidget {
   final Widget child;
@@ -75,8 +75,11 @@ class _MinimalSplashGateState extends State<MinimalSplashGate>
                       ),
                       alignment: Alignment.center,
                       child: CustomPaint(
-                        size: const Size(42, 42),
-                        painter: _FoldedEPainter(accent: ec.accent),
+                        size: const Size(44, 44),
+                        painter: _BreakTheLoopPainter(
+                          ringColor: ec.textPrimary,
+                          accent: ec.accent,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -123,40 +126,69 @@ class _MinimalSplashGateState extends State<MinimalSplashGate>
   }
 }
 
-class _FoldedEPainter extends CustomPainter {
+class _BreakTheLoopPainter extends CustomPainter {
+  final Color ringColor;
   final Color accent;
-  const _FoldedEPainter({required this.accent});
+  const _BreakTheLoopPainter({required this.ringColor, required this.accent});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final sx = size.width / 64.0;
-    final sy = size.height / 64.0;
-    final mainPath = Path()
-      ..moveTo(16 * sx, 12 * sy)
-      ..lineTo(48 * sx, 12 * sy)
-      ..lineTo(42 * sx, 22 * sy)
-      ..lineTo(26 * sx, 22 * sy)
-      ..lineTo(26 * sx, 28 * sy)
-      ..lineTo(42 * sx, 28 * sy)
-      ..lineTo(37 * sx, 38 * sy)
-      ..lineTo(26 * sx, 38 * sy)
-      ..lineTo(26 * sx, 44 * sy)
-      ..lineTo(48 * sx, 44 * sy)
-      ..lineTo(42 * sx, 54 * sy)
-      ..lineTo(16 * sx, 54 * sy)
+    final scale = size.width / 66.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+    canvas.translate(-21.0, -21.0);
+
+    const cx = 50.5;
+    const cy = 54.0;
+    const r = 23.5;
+    const sw = 8.6;
+
+    final ringPaint = Paint()
+      ..color = ringColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = sw
+      ..strokeCap = StrokeCap.butt
+      ..isAntiAlias = true;
+
+    const startAngle = 34.0 * 3.141592653589793 / 180.0;
+    const sweepAngle = 292.0 * 3.141592653589793 / 180.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(cx, cy), radius: r),
+      startAngle,
+      sweepAngle,
+      false,
+      ringPaint,
+    );
+
+    const shaftH = sw * 0.86;
+    const topY = cy - shaftH / 2;
+    const botY = cy + shaftH / 2;
+    const headTop = cy - shaftH * 1.15;
+    const headBot = cy + shaftH * 1.15;
+
+    final arrow = Path()
+      ..moveTo(44.5, topY)
+      ..lineTo(69.0, topY)
+      ..lineTo(64.5, headTop)
+      ..lineTo(73.2, headTop)
+      ..lineTo(83.2, cy)
+      ..lineTo(73.2, headBot)
+      ..lineTo(64.5, headBot)
+      ..lineTo(69.0, botY)
+      ..lineTo(44.5, botY)
       ..close();
 
-    final spinePath = Path()
-      ..moveTo(16 * sx, 12 * sy)
-      ..lineTo(26 * sx, 22 * sy)
-      ..lineTo(26 * sx, 44 * sy)
-      ..lineTo(16 * sx, 54 * sy)
-      ..close();
-
-    canvas.drawPath(mainPath, Paint()..color = accent);
-    canvas.drawPath(spinePath, Paint()..color = accent.withValues(alpha: 0.55));
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _FoldedEPainter old) => old.accent != accent;
+  bool shouldRepaint(covariant _BreakTheLoopPainter oldDelegate) =>
+      oldDelegate.ringColor != ringColor || oldDelegate.accent != accent;
 }
