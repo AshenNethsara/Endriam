@@ -385,9 +385,7 @@ void main() {
         final boundary = boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
         final image = await boundary.toImage(pixelRatio: 2.0);
         final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        final outFile = File(
-          '/working_dir/c_069b49b11a559486/artifacts/file_generation/ttl=63d/intermediate/badges_visual_check.png',
-        );
+        final outFile = File('${Directory.systemTemp.path}/endriam_badges_visual_check.png');
         await outFile.writeAsBytes(byteData!.buffer.asUint8List());
         expect(await outFile.exists(), isTrue);
         expect(await outFile.length(), greaterThan(5000));
